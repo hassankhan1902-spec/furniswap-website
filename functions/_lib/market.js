@@ -99,7 +99,9 @@ export async function findOlxComparables(env, assessment) {
   }
 }
 
-function cleanListings(raw, olxGrounded) {
+// Keeps only real-looking OLX listings. Also used for listings the team picks
+// by hand (see api/admin/submissions/[folderId].js).
+export function cleanListings(raw, olxGrounded, max = MAX_LISTINGS) {
   const seen = new Set();
   const out = [];
   for (const l of raw) {
@@ -125,7 +127,7 @@ function cleanListings(raw, olxGrounded) {
       city: String(l.city || '').slice(0, 40),
       similarity,
     });
-    if (out.length >= MAX_LISTINGS) break;
+    if (out.length >= max) break;
   }
   return out;
 }

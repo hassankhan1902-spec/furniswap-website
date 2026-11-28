@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FurniSwap OLX picker</title>
+<style>
+  body { width: 360px; margin: 0; padding: 12px; font: 13px/1.4 system-ui, sans-serif; color: #222; background: #fff; }
+  h1 { font-size: 14px; margin: 0 0 4px; }
+  .hint { color: #666; margin: 0 0 8px; }
+  ul { list-style: none; margin: 0 0 10px; padding: 0; max-height: 360px; overflow: auto; }
+  li { border-top: 1px solid #e5e5e5; }
+  label { display: flex; gap: 8px; padding: 7px 0; cursor: pointer; }
+  .price { font-weight: 600; }
+  .tag { background: #fdeecb; border-radius: 3px; padding: 0 4px; font-size: 11px; font-weight: 400; }
+  button { width: 100%; padding: 9px; border: 0; border-radius: 6px; background: #b4532a; color: #fff; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+</style>
+</head>
+<body>
+  <h1 id="target">FurniSwap OLX picker</h1>
+  <p class="hint" id="msg">Reading this page…</p>
+  <ul id="list"></ul>
+  <button id="send" type="button" disabled>Send to quote</button>
+  <script src="popup.js"></script>
+</body>
+</html>

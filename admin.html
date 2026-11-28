@@ -167,6 +167,7 @@
       olx_cap_applied: 'Capped by OLX prices',
       market_check_manual: 'Check OLX prices by hand',
       market_data_from_search: 'OLX prices from Google search: may be stale',
+      market_data_from_team: 'OLX prices added by team',
     };
     const STATUS_TEXT = { new: 'Waiting for AI', pricing: 'AI working', priced: 'Ready to review', failed: 'AI failed', stalled: 'AI stalled', approved: 'Approved', sent: 'Sent' };
 
@@ -348,10 +349,13 @@
           ${comps ? `<table><thead><tr><th>Source</th><th>Listing</th><th class="num">Price</th><th>Match</th></tr></thead><tbody>${comps}</tbody></table>` : `<p class="hint" style="margin:0;">${esc(marketNote(q))}</p>`}
           ${c && c.olx && c.olx.count ? `<p class="hint" style="margin:10px 0 0;">OLX median of ${esc(c.olx.count)} close matches: ${rs(c.olx.median)}${c.olx.cap ? ` · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}` : ''}</p>` : ''}
           ${q.usage && q.usage.search && !q.usage.search.error && (q.usage.search.queries || []).length ? `<p class="hint" style="margin:6px 0 0;">Google searches: ${q.usage.search.queries.map(s => `“${esc(s)}”`).join(', ')} · ${esc((q.usage.search.ms / 1000).toFixed(1))}s</p>` : ''}
-          ${olxSearch ? `<p class="hint" style="margin:10px 0 0;">Check yourself: <a href="${esc(olxSearch)}" target="_blank" rel="noopener noreferrer">search OLX for “${esc(a.searchQuery)}”</a></p>` : ''}
+          ${q.comparablesSource === 'team' ? `<p class="hint" style="margin:6px 0 0;">Picked by ${esc(q.comparablesBy)} · ${esc(fmtDate(q.comparablesAt))}</p>` : ''}
+          ${olxSearch ? `<p class="hint" style="margin:10px 0 0;">Check yourself: <a href="${esc(olxSearch)}" target="_blank" rel="noopener noreferrer" data-olx-folder="${esc(current.folderId)}" data-olx-id="${esc(s && s.id)}" data-olx-name="${esc(s && s.customer.name)}">search OLX for “${esc(a.searchQuery)}”</a>${document.documentElement.dataset.olxExtension ? '. On that page, click the FurniSwap extension and tick the matching listings.' : ''}</p>` : ''}
           <p class="hint" style="margin:6px 0 0;">${esc(q.model)} · ${q.usage && q.usage.neurons != null ? `${esc(q.usage.neurons)} neurons · ${esc((q.usage.ms / 1000).toFixed(1))}s · ` : ''}priced ${esc(fmtDate(q.pricedAt))}</p>
         </div>` : `
         <div class="card"><h3>AI assessment</h3><p class="hint" style="margin:0;">${status === 'pricing' ? 'The AI is working on this one…' : 'Not priced yet.'}</p></div>`}
+
+        <div class="card" id="dOlxPicks" hidden></div>
 
         <div class="card">
           <h3>Decision</h3>
@@ -379,7 +383,62 @@
       $('dPrice').addEventListener('click', rerun);
       $('dBench').addEventListener('click', runBenchmark);
       loadBenchmark();
+      showOlxPicks();
     }
+
+    // ------------------------------------------------------------ OLX picks from the extension
+    // Listings the team ticked on OLX. Nothing is saved until "Apply to quote".
+    let olxPicks = null;
+
+    function showOlxPicks() {
+      const box = $('dOlxPicks');
+      if (!box || !olxPicks || !current || current.folderId !== olxPicks.folderId) return;
+      const rows = olxPicks.listings.map(x => {
+        const url = safeUrl(x.url);
+        return `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}<br><span class="hint">${esc(x.city)}${x.featured ? ' · featured ad' : ''}</span></td><td class="num">${rs(Number(x.priceRs))}</td></tr>`;
+      }).join('');
+      box.innerHTML = `
+        <h3>OLX listings you picked (${esc(olxPicks.listings.length)})</h3>
+        <table><thead><tr><th>Listing</th><th class="num">Price</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="hint" style="margin:8px 0 0;">Applying replaces any listings already on this quote. At least 3 are needed to cap the price.</p>
+        <div class="actions">
+          <button class="btn" type="button" id="dOlxApply">Apply to quote</button>
+          <button class="btn secondary" type="button" id="dOlxDiscard">Discard</button>
+        </div>
+        <p class="hint" id="dOlxMsg" role="status" style="margin:8px 0 0;"></p>`;
+      box.hidden = false;
+      $('dOlxApply').addEventListener('click', applyOlxPicks);
+      $('dOlxDiscard').addEventListener('click', () => { finishOlxPicks(); box.hidden = true; });
+      box.scrollIntoView({ block: 'nearest' });
+    }
+
+    function finishOlxPicks() {
+      olxPicks = null;
+      window.postMessage({ source: 'furniswap-admin', type: 'picks-done' }, location.origin);
+    }
+
+    async function applyOlxPicks() {
+      const picks = olxPicks;
+      $('dOlxApply').disabled = true;
+      $('dOlxMsg').textContent = 'Saving…';
+      try {
+        await api(`/api/admin/submissions/${encodeURIComponent(picks.folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'comparables', listings: picks.listings }) });
+        finishOlxPicks();
+        await openDetail(picks.folderId);
+        load();
+      } catch (err) {
+        if ($('dOlxMsg')) { $('dOlxMsg').textContent = err.message; $('dOlxApply').disabled = false; }
+      }
+    }
+
+    window.addEventListener('message', e => {
+      if (e.source !== window || e.origin !== location.origin) return;
+      const m = e.data;
+      if (!m || m.source !== 'furniswap-olx' || m.type !== 'picks' || !m.picks || !Array.isArray(m.picks.listings)) return;
+      olxPicks = m.picks;
+      if (current && current.folderId === olxPicks.folderId) showOlxPicks();
+      else openDetail(olxPicks.folderId);
+    });
 
     // ------------------------------------------------------------ model comparison
     const shortModel = m => String(m).replace(/^@cf\//, '');

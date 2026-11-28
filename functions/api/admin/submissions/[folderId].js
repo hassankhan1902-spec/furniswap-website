@@ -1,10 +1,12 @@
 // GET  /api/admin/submissions/:folderId   submission, AI quote and review
-// POST /api/admin/submissions/:folderId   { action: "price" | "approve" | "sent" | "reopen", finalCredit?, note? }
+// POST /api/admin/submissions/:folderId   { action: "price" | "comparables" | "approve" | "sent" | "reopen",
+//                                          finalCredit?, note?, listings? }
 import { adminJson } from '../_middleware.js';
 import {
   getAccessToken, getFolder, getRootFolderId, readJsonFile, writeJsonFile, setAppProperties,
 } from '../../../_lib/drive.js';
-import { priceSubmission } from '../../../_lib/pricing.js';
+import { priceSubmission, quoteFromAssessment } from '../../../_lib/pricing.js';
+import { cleanListings } from '../../../_lib/market.js';
 import { BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS } from '../../../_lib/valuation.js';
 
 async function loadFolder(env, folderId) {
@@ -68,6 +70,36 @@ export async function onRequestPost({ request, env, params, data }) {
       const status = code === 'busy' || code === 'already_approved' ? 409 : code === 'ai:not_configured' ? 503 : code === 'ai:quota' ? 429 : 502;
       return adminJson(status, { ok: false, error: err.message, code });
     }
+  }
+
+  // OLX listings a team member picked by hand: save them and re-apply the cap.
+  if (action === 'comparables') {
+    const status = (folder.appProperties || {}).status;
+    if (['approved', 'sent'].includes(status)) {
+      return adminJson(409, { ok: false, error: 'This quote is already approved. Reopen it first.' });
+    }
+    if (status === 'pricing') return adminJson(409, { ok: false, error: 'The AI is still pricing this one. Try again shortly.' });
+    const quote = await readJsonFile(token, folder.id, 'quote.json');
+    if (!quote || !quote.assessment) return adminJson(409, { ok: false, error: 'Run the AI on this submission first.' });
+
+    const picked = (Array.isArray(body.listings) ? body.listings : []).slice(0, 20)
+      .map(l => ({ ...l, similarity: 'high' }));
+    const comparables = cleanListings(picked, true, 20);
+    if (!comparables.length) return adminJson(400, { ok: false, error: 'No valid OLX listings were received.' });
+
+    const { credit, flags } = quoteFromAssessment(env, quote.assessment, comparables, 'team');
+    Object.assign(quote, {
+      comparables, comparablesSource: 'team', comparablesBy: stamp.by, comparablesAt: stamp.at, credit, flags,
+    });
+    await writeJsonFile(token, folder.id, 'quote.json', quote);
+    await setAppProperties(token, folder.id, {
+      status: 'priced',
+      minCredit: String(credit.minCredit),
+      maxCredit: String(credit.maxCredit),
+      flags: flags.join(',').slice(0, 100),
+      error: '',
+    });
+    return adminJson(200, { ok: true, quote });
   }
 
   if (action === 'approve') {

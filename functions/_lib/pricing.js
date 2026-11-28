@@ -165,8 +165,9 @@ export async function assessPhotos(env, images, modelSpec) {
 }
 
 // Turns an assessment into the credit range and review flags.
-// comparables: OLX listings from market.js; null means no market search ran.
-export function quoteFromAssessment(env, a, comparables = null) {
+// comparables: OLX listings; null means there is no market data.
+// source: 'search' (market.js) or 'team' (picked by hand with the extension).
+export function quoteFromAssessment(env, a, comparables = null, source = 'search') {
   const ageKey = a.ageKey === 'unknown' ? DEFAULT_AGE_KEY : a.ageKey;
   const capPct = Number(env.OLX_CAP_PCT) > 0 ? Number(env.OLX_CAP_PCT) : DEFAULT_OLX_CAP_PCT;
   const credit = applyOlxCap(calculateCredit(a.typeKey, a.conditionKey, ageKey, a.materialKey), comparables || [], capPct);
@@ -174,7 +175,7 @@ export function quoteFromAssessment(env, a, comparables = null) {
   if (comparables == null) {
     flags.push('market_check_manual');
   } else {
-    flags.push('market_data_from_search');
+    flags.push(source === 'team' ? 'market_data_from_team' : 'market_data_from_search');
     if (credit.olx.count < 3) flags.push('low_market_data');
     if (credit.olx.applied) flags.push('olx_cap_applied');
   }
@@ -208,13 +209,16 @@ export async function priceSubmission(env, folderId, { force = false } = {}) {
     const images = await loadPhotos(token, submission);
     const model = currentModel(env);
     const { assessment: a, usage } = await assessPhotos(env, images, model);
-    let comparables = null;
-    if (marketEnabled(env)) {
+    // Listings the team picked by hand survive a re-run.
+    const previous = await readJsonFile(token, folderId, 'quote.json');
+    const team = previous && previous.comparablesSource === 'team' && (previous.comparables || []).length ? previous : null;
+    let comparables = team ? team.comparables : null;
+    if (!team && marketEnabled(env)) {
       const market = await findOlxComparables(env, a);
       usage.search = market.search;
       if (!market.search.error) comparables = market.comparables;
     }
-    const { ageKey, credit, flags } = quoteFromAssessment(env, a, comparables);
+    const { ageKey, credit, flags } = quoteFromAssessment(env, a, comparables, team ? 'team' : 'search');
 
     const quote = {
       version: 2,
@@ -223,6 +227,7 @@ export async function priceSubmission(env, folderId, { force = false } = {}) {
       model,
       assessment: { ...a, ageKeyUsed: ageKey },
       comparables: comparables || [],
+      ...(team ? { comparablesSource: 'team', comparablesBy: team.comparablesBy, comparablesAt: team.comparablesAt } : {}),
       credit,
       flags,
       usage,

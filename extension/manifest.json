@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "FurniSwap OLX picker",
+  "version": "1.0.0",
+  "description": "Send OLX listings you pick by hand to a FurniSwap quote.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_title": "Pick OLX listings", "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://furniswap.pk/admin*", "https://www.furniswap.pk/admin*"],
+      "js": ["admin-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
