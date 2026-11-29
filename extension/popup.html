@@ -2,25 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FurniSwap OLX picker</title>
+<title>FurniSwap tools</title>
 <style>
-  body { width: 360px; margin: 0; padding: 12px; font: 13px/1.4 system-ui, sans-serif; color: #222; background: #fff; }
+  body { width: 400px; margin: 0; padding: 12px; font: 13px/1.4 system-ui, sans-serif; color: #222; background: #fff; }
   h1 { font-size: 14px; margin: 0 0 4px; }
   .hint { color: #666; margin: 0 0 8px; }
-  ul { list-style: none; margin: 0 0 10px; padding: 0; max-height: 360px; overflow: auto; }
+  .tabs { display: flex; gap: 4px; margin: 0 0 10px; border-bottom: 1px solid #e5e5e5; }
+  .tabs button { width: auto; flex: 1; background: none; color: #555; border-radius: 0; border-bottom: 2px solid transparent; padding: 7px 4px; font-weight: 600; }
+  .tabs button[aria-selected="true"] { color: #b4532a; border-bottom-color: #b4532a; }
+  ul { list-style: none; margin: 0 0 10px; padding: 0; max-height: 330px; overflow: auto; }
   li { border-top: 1px solid #e5e5e5; }
   label { display: flex; gap: 8px; padding: 7px 0; cursor: pointer; }
   .price { font-weight: 600; }
   .tag { background: #fdeecb; border-radius: 3px; padding: 0 4px; font-size: 11px; font-weight: 400; }
   button { width: 100%; padding: 9px; border: 0; border-radius: 6px; background: #b4532a; color: #fff; font-weight: 600; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
+  button.secondary { background: #f1ece8; color: #333; }
+  select { width: 100%; padding: 6px; margin: 0 0 8px; font: inherit; }
+  .row { display: flex; gap: 6px; margin-top: 6px; }
+  .preview { overflow: auto; max-height: 230px; border: 1px solid #e5e5e5; border-radius: 4px; margin: 0 0 8px; }
+  table { border-collapse: collapse; font-size: 11px; }
+  th, td { border-bottom: 1px solid #eee; padding: 3px 5px; text-align: left; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  th { background: #faf7f5; position: sticky; top: 0; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-  <h1 id="target">FurniSwap OLX picker</h1>
-  <p class="hint" id="msg">Reading this page…</p>
-  <ul id="list"></ul>
-  <button id="send" type="button" disabled>Send to quote</button>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabPick" aria-selected="true">Pick for quote</button>
+    <button type="button" role="tab" id="tabExport" aria-selected="false">Export data</button>
+  </div>
+
+  <section id="viewPick">
+    <h1 id="target">FurniSwap OLX picker</h1>
+    <p class="hint" id="msg">Reading this page…</p>
+    <ul id="list"></ul>
+    <button id="send" type="button" disabled>Send to quote</button>
+  </section>
+
+  <section id="viewExport" hidden>
+    <p class="hint" id="exMsg">Scanning this page for tables and lists…</p>
+    <select id="exBlock" hidden aria-label="Data found on this page"></select>
+    <div class="preview" id="exPreview" hidden></div>
+    <div id="exActions" hidden>
+      <button id="exCsv" type="button">Download CSV (Excel)</button>
+      <div class="row">
+        <button id="exCopy" type="button" class="secondary">Copy for Sheets</button>
+        <button id="exJson" type="button" class="secondary">Download JSON</button>
+      </div>
+    </div>
+    <p class="hint" style="margin:8px 0 0;">Only reads the page you're on. Scroll down first to load more results.</p>
+  </section>
+
   <script src="popup.js"></script>
 </body>
 </html>
