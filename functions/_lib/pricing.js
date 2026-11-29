@@ -24,7 +24,10 @@ import {
 } from './drive.js';
 import { marketEnabled, findOlxComparables } from './market.js';
 
-export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+// Thinking off: ~15 neurons per quote instead of 50–110, so ~50–60 quotes a day
+// stay well inside the free 10,000 neurons/day. Set AI_MODEL to the plain id
+// (without "#nothink") to turn thinking back on.
+export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it#nothink';
 
 // Models compared by the admin benchmark. A "#nothink" suffix turns the model's
 // reasoning step off (only for models that have one).
