@@ -1,17 +1,16 @@
-// AI pricing for one submission, entirely on Cloudflare:
-//   1. A Workers AI vision model looks at the photos and picks the calculator
-//      categories (type, material, condition, age).
-//   2. The calculator in valuation.js turns those picks into a credit range.
-//      When GEMINI_API_KEY is set, market.js asks Gemini (Google Search
-//      grounding) for comparable OLX listings, which feed the OLX cap.
-//      Otherwise (or if that search fails) the team checks OLX by hand from
-//      the link on the admin page.
-//   3. quote.json is written to the submission's Drive folder and the folder's
-//      status moves to "priced" (or "failed").
+// AI pricing for one submission, entirely on Cloudflare (free tier):
+//   1. Each item the customer added is assessed separately: a Workers AI
+//      vision model judges condition and material from that item's photos.
+//      What the customer told us (type, age, price paid) is taken as fact;
+//      a different type in the photos is flagged, not overridden.
+//   2. The calculator in valuation.js turns that into a credit range per item;
+//      OLX listings the team picked (Chrome extension) set a cap per item.
+//      Team corrections (type/condition/age/material) win over everything.
+//   3. quote.json (version 3, items[] + total) is written to the submission's
+//      Drive folder and the folder's status moves to "priced" (or "failed").
 //
 // Needs the Workers AI binding named AI (Pages → Settings → Bindings).
-// Optional env vars: AI_MODEL (default DEFAULT_MODEL below), OLX_CAP_PCT,
-// GEMINI_API_KEY / GEMINI_MODEL / AI_GATEWAY_ID (see market.js).
+// Optional env vars: AI_MODEL (default DEFAULT_MODEL below), OLX_CAP_PCT.
 //
 // The previous Claude Haiku version is parked in functions/_legacy/anthropic/.
 
@@ -22,7 +21,6 @@ import {
 import {
   getAccessToken, getFolder, readJsonFile, downloadFile, writeJsonFile, setAppProperties,
 } from './drive.js';
-import { marketEnabled, findOlxComparables } from './market.js';
 
 // Thinking off: ~15 neurons per quote instead of 50–110, so ~50–60 quotes a day
 // stay well inside the free 10,000 neurons/day. Set AI_MODEL to the plain id
@@ -114,7 +112,7 @@ export async function loadPhotos(token, submission, max = MAX_PHOTOS_TO_SEND) {
 
 // Runs one model on the photos. Returns { assessment, usage }.
 // modelSpec is a Workers AI model id, optionally with "#nothink".
-export async function assessPhotos(env, images, modelSpec) {
+export async function assessPhotos(env, images, modelSpec, hint = '') {
   if (!aiEnabled(env)) throw codedError('Workers AI binding "AI" is not configured', 'ai:not_configured');
   if (!images.length) throw codedError('No photos to assess', 'no_photos');
   const [model, variant] = String(modelSpec).split('#');
@@ -128,7 +126,7 @@ export async function assessPhotos(env, images, modelSpec) {
           role: 'user',
           content: [
             ...imgs.map(url => ({ type: 'image_url', image_url: { url } })),
-            { type: 'text', text: `These ${imgs.length} photo(s) show one customer's furniture. Assess the main item and reply with the JSON object.` },
+            { type: 'text', text: `These ${imgs.length} photo(s) show one item of a customer's furniture. ${hint ? hint + ' ' : ''}Assess the item and reply with the JSON object.` },
           ],
         },
       ],
@@ -169,24 +167,150 @@ export async function assessPhotos(env, images, modelSpec) {
 
 // Turns an assessment into the credit range and review flags.
 // comparables: OLX listings; null means there is no market data.
-// source: 'search' (market.js) or 'team' (picked by hand with the extension).
-export function quoteFromAssessment(env, a, comparables = null, source = 'search') {
-  const ageKey = a.ageKey === 'unknown' ? DEFAULT_AGE_KEY : a.ageKey;
+// source: 'team' (picked by hand with the extension) or 'search'.
+// stated: what the customer told us { typeKey, ageKey, paidRs } (taken as fact).
+// corrections: what the team changed { typeKey, conditionKey, ageKey, materialKey } (wins over all).
+export function quoteFromAssessment(env, a, comparables = null, source = 'team', { stated = {}, corrections = {} } = {}) {
+  const typeKey = corrections.typeKey || stated.typeKey || a.typeKey;
+  const conditionKey = corrections.conditionKey || a.conditionKey;
+  const materialKey = corrections.materialKey || a.materialKey;
+  const ageSource = corrections.ageKey ? 'team' : stated.ageKey && stated.ageKey !== 'unknown' ? 'customer' : a.ageKey !== 'unknown' ? 'ai' : 'assumed';
+  const ageKey = corrections.ageKey || (ageSource === 'customer' ? stated.ageKey : ageSource === 'ai' ? a.ageKey : DEFAULT_AGE_KEY);
   const capPct = Number(env.OLX_CAP_PCT) > 0 ? Number(env.OLX_CAP_PCT) : DEFAULT_OLX_CAP_PCT;
-  const credit = applyOlxCap(calculateCredit(a.typeKey, a.conditionKey, ageKey, a.materialKey), comparables || [], capPct);
+  const credit = applyOlxCap(
+    calculateCredit(typeKey, conditionKey, ageKey, materialKey, { paidRs: stated.paidRs }),
+    comparables || [], capPct);
   const flags = [];
   if (comparables == null) {
     flags.push('market_check_manual');
   } else {
-    flags.push(source === 'team' ? 'market_data_from_team' : 'market_data_from_search');
+    flags.push(source === 'search' ? 'market_data_from_search' : 'market_data_from_team');
     if (credit.olx.count < 3) flags.push('low_market_data');
     if (credit.olx.applied) flags.push('olx_cap_applied');
   }
-  if ([a.typeConfidence, a.conditionConfidence].includes('low')) flags.push('needs_human_look');
-  if (a.materialConfidence === 'low') flags.push('material_uncertain');
-  if (a.ageKey === 'unknown') flags.push('age_assumed');
+  const typeStated = Boolean(corrections.typeKey || stated.typeKey);
+  if (stated.typeKey && !corrections.typeKey && a.typeKey !== stated.typeKey) flags.push('type_mismatch');
+  if ((!typeStated && a.typeConfidence === 'low') || (!corrections.conditionKey && a.conditionConfidence === 'low')) flags.push('needs_human_look');
+  if (!corrections.materialKey && a.materialConfidence === 'low') flags.push('material_uncertain');
+  if (ageSource === 'assumed') flags.push('age_assumed');
+  if (credit.paid && !credit.paid.used) flags.push('paid_price_unusual');
   if (a.photoIssues) flags.push('photo_issues');
-  return { ageKey, credit, flags };
+  if (Object.keys(corrections).some(k => corrections[k])) flags.push('corrected_by_team');
+  return { typeKey, conditionKey, materialKey, ageKey, ageSource, credit, flags };
+}
+
+// Sums item credits into the quote total.
+export function totalOf(items) {
+  return {
+    minCredit: items.reduce((s, it) => s + (it.credit ? it.credit.minCredit : 0), 0),
+    maxCredit: items.reduce((s, it) => s + (it.credit ? it.credit.maxCredit : 0), 0),
+  };
+}
+
+// Items of a submission. Uploads before per-item quotes are one item holding
+// all photos.
+export function submissionItems(submission) {
+  const photos = submission.photos || [];
+  if (Array.isArray(submission.items) && submission.items.length) {
+    return submission.items.map((it, i) => ({ ...it, n: i + 1, photos: photos.filter(p => p.item === i + 1) }));
+  }
+  return [{ n: 1, photos }];
+}
+
+function hintFor(item) {
+  const parts = [];
+  if (item.typeKey && BENCHMARKS[item.typeKey]) parts.push(`The customer says it is: ${BENCHMARKS[item.typeKey].name}.`);
+  if (item.details) parts.push(`Customer's note: "${String(item.details).slice(0, 120)}".`);
+  if (item.brand) parts.push(`Brand: ${String(item.brand).slice(0, 40)}.`);
+  if (parts.length) parts.push('Still choose typeKey from what the photos show, so we can spot mismatches.');
+  return parts.join(' ');
+}
+
+// Prices one item (from scratch). `previous` is the same item in the last
+// quote: team-picked OLX listings and team corrections carry over.
+async function priceItem(env, token, item, model, previous) {
+  const images = await loadPhotos(token, { photos: item.photos });
+  const { assessment: a, usage } = await assessPhotos(env, images, model, hintFor(item));
+  const keep = previous && previous.comparablesSource === 'team' && (previous.comparables || []).length ? previous : null;
+  const corrections = (previous && previous.corrections && previous.corrections.fields) || {};
+  const stated = { typeKey: item.typeKey || '', ageKey: item.ageKey || '', paidRs: item.paidRs || null };
+  const result = quoteFromAssessment(env, a, keep ? keep.comparables : null, 'team', { stated, corrections });
+  return {
+    n: item.n,
+    stated: { ...stated, brand: item.brand || '', details: item.details || '' },
+    photoFileIds: item.photos.map(p => p.fileId),
+    assessment: a,
+    typeKeyUsed: result.typeKey,
+    conditionKeyUsed: result.conditionKey,
+    materialKeyUsed: result.materialKey,
+    ageKeyUsed: result.ageKey,
+    ageSource: result.ageSource,
+    comparables: keep ? keep.comparables : [],
+    ...(keep ? { comparablesSource: 'team', comparablesBy: keep.comparablesBy, comparablesAt: keep.comparablesAt } : {}),
+    ...(previous && previous.corrections ? { corrections: previous.corrections } : {}),
+    credit: result.credit,
+    flags: result.flags,
+    usage,
+  };
+}
+
+// Re-computes one already-assessed item (no AI call), e.g. after a team
+// correction or new OLX listings. Mutates and returns the item.
+export function recalcItem(env, item) {
+  const result = quoteFromAssessment(env, item.assessment,
+    (item.comparables || []).length ? item.comparables : null, item.comparablesSource || 'team',
+    { stated: item.stated || {}, corrections: (item.corrections && item.corrections.fields) || {} });
+  Object.assign(item, {
+    typeKeyUsed: result.typeKey,
+    conditionKeyUsed: result.conditionKey,
+    materialKeyUsed: result.materialKey,
+    ageKeyUsed: result.ageKey,
+    ageSource: result.ageSource,
+    credit: result.credit,
+    flags: result.flags,
+  });
+  return item;
+}
+
+// Quote-level summary fields from the items (and the folder properties the
+// admin list shows).
+export function summarizeQuote(quote) {
+  const total = totalOf(quote.items);
+  quote.credit = total;
+  quote.flags = [...new Set(quote.items.flatMap(it => it.flags))];
+  const types = quote.items.map(it => it.typeKeyUsed);
+  return {
+    minCredit: String(total.minCredit),
+    maxCredit: String(total.maxCredit),
+    typeKey: (types[0] + (types.length > 1 ? ` +${types.length - 1}` : '')).slice(0, 60),
+    items: String(quote.items.length),
+    flags: quote.flags.join(',').slice(0, 100),
+  };
+}
+
+// Older quotes (version 2) as a one-item version 3 quote.
+export function upgradeQuote(quote) {
+  if (!quote || quote.version >= 3 || !quote.assessment) return quote;
+  const a = quote.assessment;
+  return {
+    ...quote,
+    version: 3,
+    items: [{
+      n: 1,
+      stated: {},
+      assessment: a,
+      typeKeyUsed: a.typeKey,
+      conditionKeyUsed: a.conditionKey,
+      materialKeyUsed: a.materialKey,
+      ageKeyUsed: a.ageKeyUsed || (a.ageKey === 'unknown' ? DEFAULT_AGE_KEY : a.ageKey),
+      ageSource: a.ageKey === 'unknown' ? 'assumed' : 'ai',
+      comparables: quote.comparables || [],
+      ...(quote.comparablesSource ? { comparablesSource: quote.comparablesSource, comparablesBy: quote.comparablesBy, comparablesAt: quote.comparablesAt } : {}),
+      credit: quote.credit,
+      flags: quote.flags || [],
+      usage: quote.usage,
+    }],
+  };
 }
 
 // Prices one submission folder. Returns the quote object that was saved.
@@ -209,42 +333,33 @@ export async function priceSubmission(env, folderId, { force = false } = {}) {
     const submission = await readJsonFile(token, folderId, 'submission.json');
     if (!submission) throw codedError('submission.json missing', 'no_submission');
 
-    const images = await loadPhotos(token, submission);
     const model = currentModel(env);
-    const { assessment: a, usage } = await assessPhotos(env, images, model);
-    // Listings the team picked by hand survive a re-run.
-    const previous = await readJsonFile(token, folderId, 'quote.json');
-    const team = previous && previous.comparablesSource === 'team' && (previous.comparables || []).length ? previous : null;
-    let comparables = team ? team.comparables : null;
-    if (!team && marketEnabled(env)) {
-      const market = await findOlxComparables(env, a);
-      usage.search = market.search;
-      if (!market.search.error) comparables = market.comparables;
+    const previous = upgradeQuote(await readJsonFile(token, folderId, 'quote.json'));
+    const items = [];
+    const all = submissionItems(submission).filter(it => it.photos.length);
+    // Free plan: at most 50 outside requests per run, so with many items each
+    // sends fewer photos to the AI (each photo download is one request).
+    const photosEach = Math.max(1, Math.min(MAX_PHOTOS_TO_SEND, Math.floor(28 / Math.max(all.length, 1))));
+    for (const item of all) {
+      const prev = previous && previous.items ? previous.items.find(p => p.n === item.n) : null;
+      items.push(await priceItem(env, token, { ...item, photos: item.photos.slice(0, photosEach) }, model, prev));
     }
-    const { ageKey, credit, flags } = quoteFromAssessment(env, a, comparables, team ? 'team' : 'search');
+    if (!items.length) throw codedError('No photos to assess', 'no_photos');
 
     const quote = {
-      version: 2,
+      version: 3,
       submissionId: submission.id,
       pricedAt: new Date().toISOString(),
       model,
-      assessment: { ...a, ageKeyUsed: ageKey },
-      comparables: comparables || [],
-      ...(team ? { comparablesSource: 'team', comparablesBy: team.comparablesBy, comparablesAt: team.comparablesAt } : {}),
-      credit,
-      flags,
-      usage,
+      items,
+      usage: {
+        neurons: Math.round(items.reduce((s, it) => s + (it.usage.neurons || 0), 0) * 10) / 10,
+        ms: items.reduce((s, it) => s + (it.usage.ms || 0), 0),
+      },
     };
+    const props = summarizeQuote(quote);
     await writeJsonFile(token, folderId, 'quote.json', quote);
-    await setAppProperties(token, folderId, {
-      status: 'priced',
-      pricingStartedAt: '',
-      minCredit: String(credit.minCredit),
-      maxCredit: String(credit.maxCredit),
-      typeKey: a.typeKey,
-      flags: flags.join(',').slice(0, 100),
-      error: '',
-    });
+    await setAppProperties(token, folderId, { status: 'priced', pricingStartedAt: '', error: '', ...props });
     return quote;
   } catch (err) {
     console.error('priceSubmission failed:', err && err.stack ? err.stack : err);

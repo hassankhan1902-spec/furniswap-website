@@ -110,6 +110,10 @@
     }
     input:focus, textarea:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px var(--terracotta-soft); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .fix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+    .fix-grid label { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+    .fix-grid select, #dOlxItem { width: 100%; padding: 7px 8px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; color: var(--ink); background: #fff; }
+    .item-card summary { cursor: pointer; }
     .btn {
       border: none; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 700; cursor: pointer;
       background: var(--terracotta); color: #fff;
@@ -168,6 +172,9 @@
       market_check_manual: 'Check OLX prices by hand',
       market_data_from_search: 'OLX prices from Google search: may be stale',
       market_data_from_team: 'OLX prices added by team',
+      type_mismatch: 'Photos look like a different type than the customer said',
+      paid_price_unusual: 'Price paid ignored: far from catalogue',
+      corrected_by_team: 'Corrected by team',
     };
     const STATUS_TEXT = { new: 'Waiting for AI', pricing: 'AI working', priced: 'Ready to review', failed: 'AI failed', stalled: 'AI stalled', approved: 'Approved', sent: 'Sent' };
 
@@ -306,31 +313,87 @@
       }
     }
 
-    function marketNote(q) {
-      const s = q && q.usage && q.usage.search;
-      if (!s) return 'No automatic market search. Check prices by hand.';
-      if (s.error) return `The Google/OLX search failed (${s.error}). Check prices by hand.`;
-      return 'Google search found no usable OLX listings. Check prices by hand.';
+    function conf(c) { return c ? `<span class="conf ${c === 'low' ? 'low' : ''}">${esc(c)} confidence</span>` : ''; }
+
+    const AGE_TEXT = { 'under-1': 'under 1 yr', '1-3': '1–3 yrs', '3-5': '3–5 yrs', '5-10': '5–10 yrs', '10-plus': '10+ yrs', unknown: 'not known' };
+    const AGE_SOURCE_TEXT = { customer: 'customer said', ai: 'AI guess', team: 'team set', assumed: 'assumed' };
+    const range = c => c ? `${rs(c.minCredit)} – ${rs(c.maxCredit).replace('Rs ', '')}` : '—';
+    const photoUrl = id => `/api/admin/photo/${encodeURIComponent(id)}`;
+    const options = (map, selected, emptyLabel) => `<option value="">${esc(emptyLabel)}</option>` +
+      Object.entries(map).map(([k, v]) => `<option value="${esc(k)}"${k === selected ? ' selected' : ''}>${esc(v)}</option>`).join('');
+
+    function itemPhotos(s, it) {
+      const all = (s && s.photos) || [];
+      const mine = all.some(p => p.item) ? all.filter(p => p.item === it.n) : all;
+      return mine.map(p => `<a href="${photoUrl(p.fileId)}" target="_blank" rel="noopener"><img src="${photoUrl(p.fileId)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('');
     }
 
-    function conf(c) { return c ?`<span class="conf ${c === 'low' ? 'low' : ''}">${esc(c)} confidence</span>` : ''; }
+    function renderItem(it, s, labels, locked) {
+      const a = it.assessment || {};
+      const c = it.credit || {};
+      const st = it.stated || {};
+      const fix = (it.corrections && it.corrections.fields) || {};
+      const said = [
+        st.typeKey ? labels.types[st.typeKey] || st.typeKey : '',
+        st.ageKey && st.ageKey !== 'unknown' ? `bought ${AGE_TEXT[st.ageKey] || st.ageKey} ago` : '',
+        st.paidRs ? `paid ${rs(st.paidRs)}` : '',
+        st.brand ? `brand: ${st.brand}` : '',
+        st.details ? `“${st.details}”` : '',
+      ].filter(Boolean);
+      const comps = (it.comparables || []).map(x => {
+        const url = safeUrl(x.url);
+        return `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}<br><span class="hint">${esc(x.city || '')}</span></td><td class="num">${rs(x.priceRs)}</td></tr>`;
+      }).join('');
+      const q = a.searchQuery || (labels.types[it.typeKeyUsed] || '').replace(/\(.*\)/, '').trim();
+      const olxSearch = q ? `https://www.olx.com.pk/items/q-${encodeURIComponent(q.trim().replace(/\s+/g, '-'))}` : null;
+      const ages = Object.fromEntries(labels.ages.map(k => [k, AGE_TEXT[k] || k]));
+      const mats = Object.fromEntries(labels.materials.map(k => [k, k]));
+      return `
+        <div class="card item-card" data-item="${esc(it.n)}">
+          <h3>Item ${esc(it.n)} · ${esc(labels.types[it.typeKeyUsed] || it.typeKeyUsed)}</h3>
+          <div class="photos">${itemPhotos(s, it) || '<span class="hint">No photos</span>'}</div>
+          ${said.length ? `<p style="margin:10px 0 0;"><b>Customer says:</b> ${esc(said.join(' · '))}</p>` : ''}
+          <p style="margin:8px 0 0;"><b>AI sees:</b> ${esc(a.itemDescription)}</p>
+          <dl class="kv" style="margin-top:8px;">
+            <dt>Type</dt><dd>${esc(labels.types[it.typeKeyUsed] || it.typeKeyUsed)}${fix.typeKey ? ' <span class="conf">team set</span>' : st.typeKey ? ' <span class="conf">customer said</span>' : conf(a.typeConfidence)}${st.typeKey && a.typeKey && a.typeKey !== st.typeKey ? `<br><span class="hint">AI thinks: ${esc(labels.types[a.typeKey] || a.typeKey)}</span>` : ''}</dd>
+            <dt>Condition</dt><dd>${esc(labels.conditions[it.conditionKeyUsed] || it.conditionKeyUsed)}${fix.conditionKey ? ' <span class="conf">team set</span>' : conf(a.conditionConfidence)}<br><span class="hint">${esc(a.conditionNotes)}</span></dd>
+            <dt>Material</dt><dd>${esc(it.materialKeyUsed)}${fix.materialKey ? ' <span class="conf">team set</span>' : conf(a.materialConfidence)}</dd>
+            <dt>Age</dt><dd>${esc(AGE_TEXT[it.ageKeyUsed] || it.ageKeyUsed)} <span class="hint">(${esc(AGE_SOURCE_TEXT[it.ageSource] || it.ageSource || '')})</span></dd>
+            ${a.photoIssues ? `<dt>Photo issues</dt><dd>${esc(a.photoIssues)}</dd>` : ''}
+          </dl>
+          <div style="margin-top:8px;">${(it.flags || []).map(f => `<span class="flag">${esc(FLAG_TEXT[f] || f)}</span>`).join(' ')}</div>
+
+          <details style="margin-top:10px;"${locked ? '' : ' open'}>
+            <summary class="hint">Correct the AI${it.corrections ? ` (changed by ${esc(it.corrections.by)})` : ''}</summary>
+            <div class="fix-grid">
+              <label>Type<select data-fix="typeKey"${locked ? ' disabled' : ''}>${options(labels.types, fix.typeKey, 'As customer/AI said')}</select></label>
+              <label>Condition<select data-fix="conditionKey"${locked ? ' disabled' : ''}>${options(labels.conditions, fix.conditionKey, 'As AI said')}</select></label>
+              <label>Age<select data-fix="ageKey"${locked ? ' disabled' : ''}>${options(ages, fix.ageKey, 'As customer/AI said')}</select></label>
+              <label>Material<select data-fix="materialKey"${locked ? ' disabled' : ''}>${options(mats, fix.materialKey, 'As AI said')}</select></label>
+            </div>
+            ${locked ? '<p class="hint" style="margin:6px 0 0;">Approved quotes are locked.</p>' : `<button class="btn secondary" type="button" data-recalc="${esc(it.n)}" style="margin-top:8px;">Recalculate this item</button>`}
+          </details>
+
+          <dl class="kv" style="margin-top:10px;">
+            <dt>Starting value</dt><dd>${rs(c.startValue || c.benchmark)} <span class="hint">(catalogue ${rs(c.benchmark)}${c.paid ? `; customer paid ${rs(c.paid.rs)}${c.paid.used ? ', counted 50%' : ', ignored: too far from catalogue'}` : ''})</span></dd>
+            <dt>× Age · Material</dt><dd>${esc(c.ageFactor)} · ${esc(c.materialFactor)}</dd>
+            <dt>× Condition</dt><dd>${c.conditionRate ? `${esc(Math.round(c.conditionRate.min * 100))}–${esc(Math.round(c.conditionRate.max * 100))}%` : '—'}</dd>
+            <dt>OLX</dt><dd>${c.olx && c.olx.median ? `median ${rs(c.olx.median)} of ${esc(c.olx.count)} · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}` : `not enough listings (${esc(c.olx ? c.olx.count : 0)})`}</dd>
+            <dt>Item credit</dt><dd class="big">${range(c)}</dd>
+          </dl>
+          ${comps ? `<table style="margin-top:8px;"><thead><tr><th>OLX listing${it.comparablesBy ? ` <span class="hint">picked by ${esc(it.comparablesBy)}</span>` : ''}</th><th class="num">Price</th></tr></thead><tbody>${comps}</tbody></table>` : ''}
+          ${olxSearch && !locked ? `<p class="hint" style="margin:10px 0 0;">OLX: <a href="${esc(olxSearch)}" target="_blank" rel="noopener noreferrer" data-olx-folder="${esc(current.folderId)}" data-olx-item="${esc(it.n)}" data-olx-id="${esc(s && s.id)}" data-olx-name="${esc(s && s.customer.name)}">search “${esc(q)}”</a>${document.documentElement.dataset.olxExtension ? ', then tick matching listings in the FurniSwap extension.' : ''}</p>` : ''}
+        </div>`;
+    }
 
     function renderDetail() {
       const { submission: s, quote: q, review: r, labels, status, error } = current;
-      const a = q && q.assessment;
+      const locked = status === 'approved' || status === 'sent';
       const c = q && q.credit;
       $('dTitle').textContent = `${s ? s.id : ''} · ${s ? s.customer.name : ''}`;
 
-      const photos = (s && s.photos || []).map(p => `<a href="/api/admin/photo/${encodeURIComponent(p.fileId)}" target="_blank" rel="noopener"><img src="/api/admin/photo/${encodeURIComponent(p.fileId)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('');
-
       const suggested = r && r.finalCredit != null ? r.finalCredit : (c ? Math.round((c.minCredit + c.maxCredit) / 2 / 500) * 500 : '');
-
-      const comps = (q && q.comparables || []).map(x => {
-        const url = safeUrl(x.url);
-        return `<tr><td>${esc(x.source)}<br><span class="hint">${esc(x.listingType)}</span></td><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}</td><td class="num">${rs(x.priceRs)}</td><td>${esc(x.similarity)}</td></tr>`;
-      }).join('');
-
-      const olxSearch = a && a.searchQuery ? `https://www.olx.com.pk/items/q-${encodeURIComponent(a.searchQuery.trim().replace(/\s+/g, '-'))}` : null;
+      const items = (q && q.items) || [];
 
       $('dBody').innerHTML = `
         <div class="card">
@@ -343,43 +406,15 @@
           </dl>
         </div>
 
-        <div class="card"><h3>Photos</h3><div class="photos">${photos || '<span class="hint">No photos</span>'}</div></div>
-
         ${q ? `
         <div class="card">
-          <h3>AI assessment</h3>
-          <p style="margin:0 0 10px;">${esc(a.itemDescription)}</p>
-          <dl class="kv">
-            <dt>Type</dt><dd>${esc(labels.types[a.typeKey] || a.typeKey)}${conf(a.typeConfidence)}</dd>
-            <dt>Material</dt><dd>${esc(a.materialKey)}${conf(a.materialConfidence)}</dd>
-            <dt>Condition</dt><dd>${esc(labels.conditions[a.conditionKey] || a.conditionKey)}${conf(a.conditionConfidence)}<br><span class="hint">${esc(a.conditionNotes)}</span></dd>
-            <dt>Age</dt><dd>${esc(a.ageKey === 'unknown' ? `unknown (using ${a.ageKeyUsed} yrs)` : a.ageKey + ' yrs')}</dd>
-            ${a.photoIssues ? `<dt>Photo issues</dt><dd>${esc(a.photoIssues)}</dd>` : ''}
-          </dl>
-          <div style="margin-top:10px;">${(q.flags || []).map(f => `<span class="flag">${esc(FLAG_TEXT[f] || f)}</span>`).join(' ')}</div>
+          <h3>Total for ${esc(items.length)} item${items.length === 1 ? '' : 's'}</h3>
+          <div class="big">${range(c)}</div>
+          ${items.length > 1 ? `<table style="margin-top:8px;"><tbody>${items.map(it => `<tr><td>Item ${esc(it.n)} · ${esc(labels.types[it.typeKeyUsed] || it.typeKeyUsed)}</td><td class="num">${range(it.credit)}</td></tr>`).join('')}</tbody></table>` : ''}
+          <p class="hint" style="margin:8px 0 0;">${esc(q.model)} · ${q.usage && q.usage.neurons != null ? `${esc(q.usage.neurons)} AI units · ${esc(((q.usage.ms || 0) / 1000).toFixed(1))}s · ` : ''}priced ${esc(fmtDate(q.pricedAt))}</p>
         </div>
-
-        <div class="card">
-          <h3>Calculation</h3>
-          <dl class="kv">
-            <dt>Benchmark</dt><dd>${rs(c.benchmark)}</dd>
-            <dt>× Age</dt><dd>${esc(c.ageFactor)}</dd>
-            <dt>× Material</dt><dd>${esc(c.materialFactor)}</dd>
-            <dt>× Condition</dt><dd>${esc(Math.round(c.conditionRate.min * 100))}–${esc(Math.round(c.conditionRate.max * 100))}%</dd>
-            <dt>OLX used median</dt><dd>${c.olx.median ? `${rs(c.olx.median)} from ${esc(c.olx.count)} listings · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}` : `not enough matches (${esc(c.olx.count)})`}</dd>
-            <dt>Credit range</dt><dd class="big">${rs(c.minCredit)} – ${rs(c.maxCredit).replace('Rs ', '')}</dd>
-          </dl>
-        </div>
-
-        <div class="card">
-          <h3>Comparable listings</h3>
-          ${comps ? `<table><thead><tr><th>Source</th><th>Listing</th><th class="num">Price</th><th>Match</th></tr></thead><tbody>${comps}</tbody></table>` : `<p class="hint" style="margin:0;">${esc(marketNote(q))}</p>`}
-          ${c && c.olx && c.olx.count ? `<p class="hint" style="margin:10px 0 0;">OLX median of ${esc(c.olx.count)} close matches: ${rs(c.olx.median)}${c.olx.cap ? ` · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}` : ''}</p>` : ''}
-          ${q.usage && q.usage.search && !q.usage.search.error && (q.usage.search.queries || []).length ? `<p class="hint" style="margin:6px 0 0;">Google searches: ${q.usage.search.queries.map(s => `“${esc(s)}”`).join(', ')} · ${esc((q.usage.search.ms / 1000).toFixed(1))}s</p>` : ''}
-          ${q.comparablesSource === 'team' ? `<p class="hint" style="margin:6px 0 0;">Picked by ${esc(q.comparablesBy)} · ${esc(fmtDate(q.comparablesAt))}</p>` : ''}
-          ${olxSearch ? `<p class="hint" style="margin:10px 0 0;">Check yourself: <a href="${esc(olxSearch)}" target="_blank" rel="noopener noreferrer" data-olx-folder="${esc(current.folderId)}" data-olx-id="${esc(s && s.id)}" data-olx-name="${esc(s && s.customer.name)}">search OLX for “${esc(a.searchQuery)}”</a>${document.documentElement.dataset.olxExtension ? '. On that page, click the FurniSwap extension and tick the matching listings.' : ''}</p>` : ''}
-          <p class="hint" style="margin:6px 0 0;">${esc(q.model)} · ${q.usage && q.usage.neurons != null ? `${esc(q.usage.neurons)} neurons · ${esc((q.usage.ms / 1000).toFixed(1))}s · ` : ''}priced ${esc(fmtDate(q.pricedAt))}</p>
-        </div>` : `
+        ${items.map(it => renderItem(it, s, labels, locked)).join('')}` : `
+        <div class="card"><h3>Photos</h3><div class="photos">${((s && s.photos) || []).map(p => `<a href="${photoUrl(p.fileId)}" target="_blank" rel="noopener"><img src="${photoUrl(p.fileId)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('') || '<span class="hint">No photos</span>'}</div></div>
         <div class="card"><h3>AI assessment</h3><p class="hint" style="margin:0;">${status === 'pricing' ? 'The AI is working on this one…' : 'Not priced yet.'}</p></div>`}
 
         <div class="card" id="dOlxPicks" hidden></div>
@@ -391,32 +426,48 @@
           <label class="f" for="dNote">Note for the team (optional)</label>
           <textarea id="dNote" rows="2">${esc(r && r.note)}</textarea>
           <div class="actions">
-            <button class="btn" type="button" id="dApprove">${status === 'approved' || status === 'sent' ? 'Update approval' : 'Approve'}</button>
-            ${status === 'approved' || status === 'sent' ? '' : '<button class="btn" type="button" id="dApproveNext" title="Shortcut: Ctrl+Enter">Approve &amp; next</button>'}
+            ${locked ? '' : '<button class="btn green" type="button" id="dApproveSend" title="Approve, open WhatsApp with the quote, mark sent, open the next">Approve &amp; send</button>'}
+            <button class="btn" type="button" id="dApprove">${locked ? 'Update approval' : 'Approve'}</button>
+            ${locked ? '' : '<button class="btn" type="button" id="dApproveNext" title="Shortcut: Ctrl+Enter">Approve &amp; next</button>'}
             <button class="btn secondary" type="button" id="dNext" title="Shortcut: Alt+N">Skip to next</button>
-            <button class="btn green" type="button" id="dWhatsApp" ${status === 'approved' || status === 'sent' ? '' : 'disabled'}>Send on WhatsApp</button>
+            <button class="btn green" type="button" id="dWhatsApp" ${locked ? '' : 'disabled'}>Send on WhatsApp</button>
             <button class="btn secondary" type="button" id="dPrice" ${aiEnabled ? '' : 'disabled'}>${q ? 'Re-run AI' : 'Run AI'}</button>
-            ${status === 'approved' || status === 'sent' ? '' : '<button class="btn secondary" type="button" id="dTrash" title="Moves the folder to the Google Drive trash (kept 30 days)">Delete (spam/test)</button>'}
+            ${locked ? '' : '<button class="btn secondary" type="button" id="dTrash" title="Moves the folder to the Google Drive trash (kept 30 days)">Delete (spam/test)</button>'}
           </div>
           <p class="hint" id="dMsg" role="status" style="margin:8px 0 0;">${r && r.approvedBy ? `Approved by ${esc(r.approvedBy)} · ${esc(fmtDate(r.approvedAt))}` : ''}${r && r.sentAt ? ` · sent ${esc(fmtDate(r.sentAt))}` : ''}</p>
         </div>
 
         <div class="card">
           <h3>Compare AI models</h3>
-          <p class="hint" style="margin:0 0 8px;">Runs several Cloudflare models on these photos side by side. It doesn't change the quote.</p>
+          <p class="hint" style="margin:0 0 8px;">Runs several Cloudflare models on item 1's photos side by side. It doesn't change the quote.</p>
           <button class="btn secondary" type="button" id="dBench" ${aiEnabled ? '' : 'disabled'}>Run comparison</button>
           <div id="dBenchOut" style="margin-top:10px; overflow-x:auto;"><span class="hint">Loading saved runs…</span></div>
         </div>`;
 
       $('dApprove').addEventListener('click', () => approve(false));
       if ($('dApproveNext')) $('dApproveNext').addEventListener('click', () => approve(true));
+      if ($('dApproveSend')) $('dApproveSend').addEventListener('click', approveAndSend);
       $('dNext').addEventListener('click', openNext);
       $('dWhatsApp').addEventListener('click', sendWhatsApp);
       $('dPrice').addEventListener('click', rerun);
       if ($('dTrash')) $('dTrash').addEventListener('click', trashCurrent);
       $('dBench').addEventListener('click', runBenchmark);
+      $('dBody').querySelectorAll('[data-recalc]').forEach(b => b.addEventListener('click', () => adjustItem(Number(b.dataset.recalc))));
       loadBenchmark();
       showOlxPicks();
+    }
+
+    async function adjustItem(n) {
+      const card = $('dBody').querySelector(`.item-card[data-item="${n}"]`);
+      const fields = {};
+      card.querySelectorAll('[data-fix]').forEach(sel => { fields[sel.dataset.fix] = sel.value; });
+      const folderId = current.folderId;
+      setBusy(true, `Recalculating item ${n}…`);
+      try {
+        await api(`/api/admin/submissions/${encodeURIComponent(folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'adjust', item: n, fields }) });
+        await openDetail(folderId);
+        load();
+      } catch (err) { setBusy(false, err.message); }
     }
 
     // ------------------------------------------------------------ OLX picks from the extension
@@ -430,10 +481,16 @@
         const url = safeUrl(x.url);
         return `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}<br><span class="hint">${esc(x.city)}${x.featured ? ' · featured ad' : ''}</span></td><td class="num">${rs(Number(x.priceRs))}</td></tr>`;
       }).join('');
+      const qItems = (current.quote && current.quote.items) || [];
+      const lastItem = Number(sessionStorage.getItem('olxItem:' + olxPicks.folderId)) || 1;
+      const itemSelect = qItems.length > 1
+        ? `<label class="f" for="dOlxItem">For which item?</label><select id="dOlxItem">${qItems.map(it => `<option value="${esc(it.n)}"${it.n === lastItem ? ' selected' : ''}>Item ${esc(it.n)} · ${esc(current.labels.types[it.typeKeyUsed] || it.typeKeyUsed)}</option>`).join('')}</select>`
+        : '';
       box.innerHTML = `
         <h3>OLX listings you picked (${esc(olxPicks.listings.length)})</h3>
         <table><thead><tr><th>Listing</th><th class="num">Price</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="hint" style="margin:8px 0 0;">Applying replaces any listings already on this quote. At least 3 are needed to cap the price.</p>
+        ${itemSelect}
+        <p class="hint" style="margin:8px 0 0;">Applying replaces any listings already on that item. At least 3 are needed to cap the price.</p>
         <div class="actions">
           <button class="btn" type="button" id="dOlxApply">Apply to quote</button>
           <button class="btn secondary" type="button" id="dOlxDiscard">Discard</button>
@@ -455,7 +512,8 @@
       $('dOlxApply').disabled = true;
       $('dOlxMsg').textContent = 'Saving…';
       try {
-        await api(`/api/admin/submissions/${encodeURIComponent(picks.folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'comparables', listings: picks.listings }) });
+        const item = $('dOlxItem') ? Number($('dOlxItem').value) : 1;
+        await api(`/api/admin/submissions/${encodeURIComponent(picks.folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'comparables', item, listings: picks.listings }) });
         finishOlxPicks();
         await openDetail(picks.folderId);
         load();
@@ -463,6 +521,12 @@
         if ($('dOlxMsg')) { $('dOlxMsg').textContent = err.message; $('dOlxApply').disabled = false; }
       }
     }
+
+    // Remember which item's OLX search was opened, to preselect it for the picks.
+    document.addEventListener('click', e => {
+      const a = e.target.closest && e.target.closest('a[data-olx-item]');
+      if (a) { try { sessionStorage.setItem('olxItem:' + a.dataset.olxFolder, a.dataset.olxItem); } catch (err) { /* private mode */ } }
+    }, true);
 
     window.addEventListener('message', e => {
       if (e.source !== window || e.origin !== location.origin) return;
@@ -589,6 +653,33 @@
         return `السلام علیکم ${s.customer.name}! فرنی سواپ پر تصاویر بھیجنے کا شکریہ۔\nآپ کے فرنیچر (ریفرنس ${s.id}) کا سویپ کریڈٹ: Rs ${credit}\nیہ کریڈٹ کسی بھی نئے فرنیچر کی قیمت سے منہا ہو جائے گا۔ پک اپ اور ڈیلیوری مفت ہے۔ آگے بڑھنے کے لیے جواب دیں!`;
       }
       return `Hi ${s.customer.name}, thanks for sending your photos to FurniSwap!\nSwap credit for your furniture (ref ${s.id}): Rs ${credit}\nThis credit comes off the price of any new furniture you choose, with free pickup and delivery. Reply here to go ahead!`;
+    }
+
+    // Approve, open the customer's WhatsApp chat with the quote, mark it sent,
+    // then open the next quote. The tab is opened right away (on the click) so
+    // the browser doesn't block it as a pop-up, and pointed at WhatsApp after saving.
+    async function approveAndSend() {
+      const credit = Number($('dCredit').value);
+      if (!$('dCredit').value || !isFinite(credit) || credit < 0) { $('dMsg').textContent = 'Enter a valid credit amount.'; return; }
+      const win = window.open('about:blank', '_blank');
+      const folderId = current.folderId;
+      setBusy(true, 'Saving…');
+      try {
+        await api(`/api/admin/submissions/${encodeURIComponent(folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'approve', finalCredit: credit, note: $('dNote').value }) });
+        current.review = Object.assign({}, current.review, { finalCredit: credit });
+        const s = current.submission;
+        const url = `https://wa.me/${encodeURIComponent(s.customer.whatsapp)}?text=${encodeURIComponent(quoteMessage())}`;
+        if (win) { win.opener = null; win.location.href = url; } else { window.open(url, '_blank', 'noopener'); }
+        await api(`/api/admin/submissions/${encodeURIComponent(folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'sent' }) });
+        const done = items.find(i => i.folderId === folderId);
+        if (done) { done.status = 'sent'; done.finalCredit = credit; }
+        if (openNext()) { render(); return; }
+        await openDetail(folderId);
+        load();
+      } catch (err) {
+        if (win && !win.closed && win.location.href === 'about:blank') win.close();
+        setBusy(false, err.message);
+      }
     }
 
     async function sendWhatsApp() {

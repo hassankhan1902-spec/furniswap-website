@@ -2,21 +2,32 @@
 // The numbers mirror ValuationEngine in index.html (the public calculator):
 // keep both in sync when benchmarks or factors change.
 
+// base = typical price of the item new, in Rs. Entries marked "est." were added
+// for per-item quotes and are first estimates: re-tune them from approved
+// quotes and the OLX price library.
 export const BENCHMARKS = {
+  'sofa-1': { name: 'Single Armchair / Accent Chair', base: 32000 },
+  'sofa-2': { name: '2-Seater Sofa', base: 42000 },          // est.
+  'sofa-3': { name: '3-Seater Sofa', base: 60000 },          // est.
   'sofa-5': { name: '5-Seater Sofa Suite (3+2)', base: 95000 },
   'sofa-7': { name: '7-Seater Sofa Suite (3+2+1+1)', base: 135000 },
   'sofa-l': { name: 'L-Shape Corner Sectional', base: 155000 },
-  'sofa-1': { name: 'Single Armchair / Accent Chair', base: 32000 },
   'table-center': { name: 'Center / Coffee Table (Solid Wood)', base: 26000 },
-  'bed-king': { name: 'King Size Bed Frame', base: 75000 },
+  'table-side': { name: 'Side Table / Bedside Table', base: 10000 },   // est.
+  'table-study': { name: 'Study / Office Desk', base: 24000 },          // est.
+  'chair-office': { name: 'Office Chair', base: 16000 },                // est.
+  'bed-single': { name: 'Single Bed Frame', base: 32000 },              // est.
   'bed-queen': { name: 'Queen Size Bed Frame', base: 62000 },
+  'bed-king': { name: 'King Size Bed Frame', base: 75000 },
   'bed-suite': { name: 'Master Bed + 2 Side Tables + Dresser', base: 145000 },
-  'dining-6': { name: '6-Seater Dining Set (Table + 6 Chairs)', base: 90000 },
+  'dresser': { name: 'Dressing Table with Mirror', base: 30000 },      // est.
   'dining-4': { name: '4-Seater Dining Set (Table + 4 Chairs)', base: 58000 },
+  'dining-6': { name: '6-Seater Dining Set (Table + 6 Chairs)', base: 90000 },
   'dining-8': { name: '8-Seater Dining Suite (Table + 8 Chairs)', base: 150000 },
   'storage-2': { name: '2-Door Wardrobe / Cupboard', base: 45000 },
   'storage-3': { name: '3-Door Wardrobe with Mirrors', base: 75000 },
   'storage-4': { name: '4-Door Master Wardrobe Unit', base: 110000 },
+  'shelf': { name: 'Bookshelf / Display Cabinet', base: 22000 },       // est.
   'credenza': { name: 'Console / TV Credenza Unit', base: 48000 },
   'other': { name: 'Other Custom Furniture Piece', base: 50000 },
 };
@@ -55,14 +66,28 @@ export const MIN_OLX_COMPARABLES = 3;
 
 const roundTo500 = n => Math.round(n / 500) * 500;
 
-// Same formula as ValuationEngine.calculate() in index.html.
-export function calculateCredit(typeKey, conditionKey, ageKey, materialKey) {
+// What the customer says they paid counts for half of the starting value when
+// it's plausible; outside this ratio to the catalogue price it's ignored and
+// the quote is flagged for a look.
+const PAID_WEIGHT = 0.5;
+const PAID_RATIO_MIN = 0.25;
+const PAID_RATIO_MAX = 4;
+
+// Same formula as ValuationEngine.calculate() in index.html, plus the
+// optional price the customer paid (paidRs).
+export function calculateCredit(typeKey, conditionKey, ageKey, materialKey, { paidRs = null } = {}) {
   const bench = BENCHMARKS[typeKey] || BENCHMARKS.other;
   const cond = CONDITION_RATES[conditionKey] || CONDITION_RATES.good;
   const ageFac = AGE_FACTORS[ageKey] || AGE_FACTORS[DEFAULT_AGE_KEY];
   const matFac = MATERIAL_FACTORS[materialKey] || 1.0;
 
-  const baseVal = bench.base * ageFac * matFac;
+  const catalogueBase = bench.base * matFac;
+  const paid = Number(paidRs) > 0 ? Number(paidRs) : null;
+  const paidRatio = paid ? paid / catalogueBase : null;
+  const paidUsed = paid && paidRatio >= PAID_RATIO_MIN && paidRatio <= PAID_RATIO_MAX;
+  // The price paid already reflects the material, so it isn't multiplied by it.
+  const startValue = paidUsed ? catalogueBase * (1 - PAID_WEIGHT) + paid * PAID_WEIGHT : catalogueBase;
+  const baseVal = startValue * ageFac;
   let minCredit = roundTo500(baseVal * cond.min);
   let maxCredit = roundTo500(baseVal * cond.max);
   if (minCredit < 4000) minCredit = 4000;
@@ -71,6 +96,8 @@ export function calculateCredit(typeKey, conditionKey, ageKey, materialKey) {
   return {
     typeKey, conditionKey, ageKey, materialKey,
     benchmark: bench.base,
+    paid: paid ? { rs: paid, used: Boolean(paidUsed), weight: paidUsed ? PAID_WEIGHT : 0, ratio: Math.round(paidRatio * 100) / 100 } : null,
+    startValue: Math.round(startValue),
     ageFactor: ageFac,
     materialFactor: matFac,
     conditionRate: { min: cond.min, max: cond.max },

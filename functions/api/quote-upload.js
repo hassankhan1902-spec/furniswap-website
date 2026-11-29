@@ -16,8 +16,6 @@
 //   PRICING_QUEUE (binding) optional queue "furniswap-pricing"; uploads are priced by the
 //                          furniswap-pricer Worker (workers/pricer/) instead of in this request
 //   INTERNAL_KEY           secret shared with that Worker (see functions/api/internal/)
-//   GEMINI_API_KEY, GEMINI_MODEL, AI_GATEWAY_ID
-//                          optional; OLX comparables via Gemini + Google Search (see _lib/market.js)
 //   NOTIFY_EMAIL_TO, CF_ACCOUNT_ID, CF_EMAIL_API_TOKEN
 //                          optional; when set, each upload emails the owner (see _lib/notify.js)
 
@@ -25,10 +23,16 @@ import {
   FOLDER_MIME, hasGoogleCredentials, getAccessToken, getRootFolderId, driveCreate, driveUpload,
 } from '../_lib/drive.js';
 import { aiEnabled, priceSubmission } from '../_lib/pricing.js';
+import { BENCHMARKS } from '../_lib/valuation.js';
 import { sendUploadNotification } from '../_lib/notify.js';
 
-const MAX_PHOTOS = 6;
+// Each photo saved to Drive is one outside request, and the free plan allows
+// 50 per request, so the total stays at 30 photos.
+const MAX_ITEMS = 8;
+const MAX_PHOTOS_PER_ITEM = 6;
+const MAX_PHOTOS = 30;
 const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024; // browser compresses to ~400KB
+const AGE_KEYS = ['under-1', '1-3', '3-5', '5-10', '10-plus', 'unknown'];
 
 export async function onRequestPost({ request, env, waitUntil }) {
   try {
@@ -78,6 +82,23 @@ export async function onRequestPost({ request, env, waitUntil }) {
       if (p.size > MAX_PHOTO_BYTES) return json(413, 'One of the photos is too large.');
     }
 
+    // Items (per-item form). Older pages send no "items": one item, all photos.
+    const items = parseItems(form.get('items'));
+    const photoItems = form.getAll('photo_item').map(n => Number(n));
+    let itemOf;
+    if (items) {
+      if (photoItems.length !== photos.length) return json(400, 'Invalid form submission.');
+      for (const n of photoItems) if (!Number.isInteger(n) || n < 1 || n > items.length) return json(400, 'Invalid form submission.');
+      for (let n = 1; n <= items.length; n++) {
+        const count = photoItems.filter(x => x === n).length;
+        if (!count) return json(400, `Please add at least one photo for item ${n}.`);
+        if (count > MAX_PHOTOS_PER_ITEM) return json(400, `Please send at most ${MAX_PHOTOS_PER_ITEM} photos per item.`);
+      }
+      itemOf = i => photoItems[i];
+    } else {
+      itemOf = () => 1;
+    }
+
     const id = makeId();
     const createdAt = new Date().toISOString();
     const token = await getAccessToken(env);
@@ -90,11 +111,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
     });
 
     const uploaded = [];
+    const perItem = {};
     for (let i = 0; i < photos.length; i++) {
       const p = photos[i];
-      const fileName = `${id}-photo-${i + 1}.jpg`;
+      const item = itemOf(i);
+      perItem[item] = (perItem[item] || 0) + 1;
+      const fileName = items ? `${id}-item${item}-photo-${perItem[item]}.jpg` : `${id}-photo-${i + 1}.jpg`;
       const file = await driveUpload(token, { name: fileName, parents: [folder.id] }, p.type || 'image/jpeg', await p.arrayBuffer());
-      uploaded.push({ name: fileName, fileId: file.id, bytes: p.size });
+      uploaded.push({ name: fileName, fileId: file.id, bytes: p.size, item });
     }
 
     const submission = {
@@ -104,6 +128,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       source: 'website',
       lang,
       customer: { name, whatsapp: phone },
+      ...(items ? { items } : {}),
       photos: uploaded,
       driveFolderId: folder.id,
     };
@@ -151,6 +176,29 @@ function json(status, error, body) {
   return new Response(JSON.stringify(body || { ok: false, error }), {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+// The per-item details from the form: [{ typeKey, ageKey, paidRs, brand, details }].
+// Returns null when the form sent none (older page), or an empty list is invalid.
+function parseItems(raw) {
+  if (raw == null || raw === '') return null;
+  let list;
+  try { list = JSON.parse(String(raw)); } catch { return null; }
+  if (!Array.isArray(list) || !list.length) return null;
+  const text = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return list.slice(0, MAX_ITEMS).map(it => {
+    const o = it && typeof it === 'object' ? it : {};
+    const typeKey = /^[a-z0-9-]{2,20}$/.test(String(o.typeKey || '')) && BENCHMARKS[o.typeKey] ? o.typeKey : '';
+    const ageKey = AGE_KEYS.includes(o.ageKey) ? o.ageKey : 'unknown';
+    const paid = Math.round(Number(String(o.paidRs || '').replace(/[^\d.]/g, '')));
+    return {
+      typeKey,
+      ageKey,
+      paidRs: paid >= 1000 && paid <= 5000000 ? paid : null,
+      brand: text(o.brand, 40),
+      details: text(o.details, 200),
+    };
   });
 }
 

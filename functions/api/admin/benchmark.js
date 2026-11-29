@@ -7,7 +7,7 @@
 import { adminJson } from './_middleware.js';
 import { getAccessToken, getFolder, getRootFolderId, readJsonFile, writeJsonFile } from '../../_lib/drive.js';
 import {
-  BENCHMARK_MODELS, FREE_NEURONS_PER_DAY, aiEnabled, assessPhotos, loadPhotos, quoteFromAssessment,
+  BENCHMARK_MODELS, FREE_NEURONS_PER_DAY, aiEnabled, assessPhotos, loadPhotos, quoteFromAssessment, submissionItems,
 } from '../../_lib/pricing.js';
 
 const MAX_SAVED_RUNS = 10;
@@ -49,7 +49,7 @@ export async function onRequestPost({ env, request, data }) {
   const submission = await readJsonFile(token, folder.id, 'submission.json');
   if (!submission) return adminJson(404, { ok: false, error: 'submission.json missing.' });
   const [images, review] = await Promise.all([
-    loadPhotos(token, submission),
+    loadPhotos(token, { photos: submissionItems(submission)[0].photos }), // item 1 only
     readJsonFile(token, folder.id, 'review.json'),
   ]);
   if (!images.length) return adminJson(400, { ok: false, error: 'No photos.' });

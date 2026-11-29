@@ -3757,6 +3757,27 @@
       box-shadow: 0 0 0 3px var(--terracotta-soft);
     }
     .pq-count { font-size: 12px; color: var(--charcoal-muted); margin-top: 8px; min-height: 16px; }
+    .pq-items-hint { font-size: 12.5px; color: var(--charcoal-muted); margin: -2px 0 12px; }
+    .pq-item {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: var(--warm-cream);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .pq-item-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .pq-item-title { font-weight: 700; font-size: 14px; color: var(--charcoal); }
+    .pq-item-remove {
+      background: none; border: none; color: var(--charcoal-muted); font: inherit; font-size: 12.5px;
+      text-decoration: underline; cursor: pointer; padding: 4px;
+    }
+    .pq-item-remove:hover { color: var(--terracotta-hover); }
+    .pq-item .form-group { margin-bottom: 12px; }
+    .pq-item .photo-dropzone { padding: 16px 14px; background: #FFFFFF; }
+    .pq-item select.form-control { appearance: auto; }
+    .pq-optional { font-weight: 400; color: var(--charcoal-muted); }
+    .pq-add-item { width: 100%; justify-content: center; margin-bottom: 18px; }
+    .pq-add-item[disabled] { opacity: 0.5; cursor: not-allowed; }
     .pq-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .pq-turnstile { margin: 4px 0 18px; min-height: 0; }
     .pq-submit { width: 100%; justify-content: center; }
@@ -5460,17 +5481,10 @@
           </div>
 
           <div class="form-group">
-            <span class="form-label"><span data-i18n="pq_photos_label">Furniture photos (up to 6)</span> <span class="req">*</span></span>
-            <label class="photo-dropzone" id="pqDropzone" for="pqFiles">
-              <input type="file" id="pqFiles" accept="image/*" multiple>
-              <div class="dropzone-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              </div>
-              <div class="dropzone-text" data-i18n="pq_drop_main">Tap to take or choose photos</div>
-              <div class="dropzone-sub" data-i18n="pq_drop_sub">Front, side, and any damage &middot; JPG or PNG</div>
-            </label>
-            <div class="photo-previews-container" id="pqPreviews"></div>
-            <div class="pq-count" id="pqCount" aria-live="polite"></div>
+            <span class="form-label"><span data-i18n="pq_items_label">Your furniture</span> <span class="req">*</span></span>
+            <p class="pq-items-hint" data-i18n="pq_items_hint">Add each piece separately (a sofa set counts as one piece). The more you tell us, the more accurate your quote.</p>
+            <div id="pqItems"></div>
+            <button type="button" class="btn-secondary pq-add-item" id="pqAddItem"></button>
           </div>
 
           <div class="pq-honeypot" aria-hidden="true">
@@ -6639,6 +6653,8 @@
       pq_name_label: { en: 'Your name', ur: 'آپ کا نام' },
       pq_phone_label: { en: 'WhatsApp number', ur: 'واٹس ایپ نمبر' },
       pq_photos_label: { en: 'Furniture photos (up to 6)', ur: 'فرنیچر کی تصاویر (زیادہ سے زیادہ 6)' },
+      pq_items_label: { en: 'Your furniture', ur: 'آپ کا فرنیچر' },
+      pq_items_hint: { en: 'Add each piece separately (a sofa set counts as one piece). The more you tell us, the more accurate your quote.', ur: 'ہر چیز الگ سے شامل کریں (صوفہ سیٹ ایک چیز شمار ہوگا)۔ جتنی زیادہ معلومات دیں گے، قیمت اتنی درست ہوگی۔' },
       pq_drop_main: { en: 'Tap to take or choose photos', ur: 'تصویر لینے یا منتخب کرنے کے لیے ٹیپ کریں' },
       pq_drop_sub: { en: 'Front, side, and any damage &middot; JPG or PNG', ur: 'سامنے، سائیڈ اور کوئی نقص ہو تو اس کی تصویر &middot; JPG یا PNG' },
       pq_submit: { en: 'Send Photos for Free Quote &rarr;', ur: 'مفت قیمت کے لیے تصاویر بھیجیں &larr;' },
@@ -9688,31 +9704,85 @@ function closeLightboxModal() {
   (function () {
     // Public Turnstile site key. Leave empty until the widget is created in Cloudflare.
     const PQ_TURNSTILE_SITE_KEY = '';
-    const PQ_MAX_PHOTOS = 6;
+    const PQ_MAX_ITEMS = 8;
+    const PQ_MAX_PHOTOS_PER_ITEM = 6;
+    const PQ_MAX_PHOTOS = 30;          // server limit for one upload
     const PQ_MAX_EDGE = 1600;
     const PQ_TARGET_BYTES = 400 * 1024;
     const PQ_WA_NUMBER = '923181955181';
 
+    // Must match BENCHMARKS in functions/_lib/valuation.js.
+    const PQ_TYPES = [
+      { group: ['Sofas', 'صوفے'], items: [
+        ['sofa-1', 'Single armchair', 'سنگل کرسی / آرم چیئر'],
+        ['sofa-2', '2-seater sofa', '2 سیٹر صوفہ'],
+        ['sofa-3', '3-seater sofa', '3 سیٹر صوفہ'],
+        ['sofa-5', 'Sofa set 3+2 (5 seats)', 'صوفہ سیٹ 3+2 (5 سیٹیں)'],
+        ['sofa-7', 'Sofa set 3+2+1+1 (7 seats)', 'صوفہ سیٹ 3+2+1+1 (7 سیٹیں)'],
+        ['sofa-l', 'L-shape corner sofa', 'ایل شیپ کارنر صوفہ'],
+      ] },
+      { group: ['Beds & bedroom', 'بیڈ اور بیڈ روم'], items: [
+        ['bed-single', 'Single bed', 'سنگل بیڈ'],
+        ['bed-queen', 'Queen size bed', 'کوئین سائز بیڈ'],
+        ['bed-king', 'King size bed', 'کنگ سائز بیڈ'],
+        ['bed-suite', 'Bed set (bed + side tables + dresser)', 'بیڈ سیٹ (بیڈ + سائیڈ ٹیبلز + ڈریسر)'],
+        ['dresser', 'Dressing table', 'ڈریسنگ ٹیبل'],
+      ] },
+      { group: ['Dining', 'ڈائننگ'], items: [
+        ['dining-4', 'Dining table + 4 chairs', 'ڈائننگ ٹیبل + 4 کرسیاں'],
+        ['dining-6', 'Dining table + 6 chairs', 'ڈائننگ ٹیبل + 6 کرسیاں'],
+        ['dining-8', 'Dining table + 8 chairs', 'ڈائننگ ٹیبل + 8 کرسیاں'],
+      ] },
+      { group: ['Wardrobes & storage', 'الماری اور اسٹوریج'], items: [
+        ['storage-2', '2-door wardrobe', '2 دروازوں والی الماری'],
+        ['storage-3', '3-door wardrobe', '3 دروازوں والی الماری'],
+        ['storage-4', '4-door wardrobe', '4 دروازوں والی الماری'],
+        ['shelf', 'Bookshelf / display cabinet', 'بک شیلف / شوکیس'],
+        ['credenza', 'Console / TV unit', 'کنسول / ٹی وی یونٹ'],
+      ] },
+      { group: ['Tables & chairs', 'میز اور کرسیاں'], items: [
+        ['table-center', 'Centre / coffee table', 'سینٹر ٹیبل'],
+        ['table-side', 'Side / bedside table', 'سائیڈ ٹیبل'],
+        ['table-study', 'Study / office desk', 'اسٹڈی / آفس ٹیبل'],
+        ['chair-office', 'Office chair', 'آفس چیئر'],
+      ] },
+      { group: ['Other', 'دیگر'], items: [
+        ['other', 'Something else', 'کچھ اور'],
+      ] },
+    ];
+    const PQ_AGES = [
+      ['unknown', "Don't know", 'معلوم نہیں'],
+      ['under-1', 'Less than 1 year ago', 'ایک سال سے کم'],
+      ['1-3', '1–3 years ago', '1 سے 3 سال پہلے'],
+      ['3-5', '3–5 years ago', '3 سے 5 سال پہلے'],
+      ['5-10', '5–10 years ago', '5 سے 10 سال پہلے'],
+      ['10-plus', 'More than 10 years ago', '10 سال سے زیادہ'],
+    ];
+
     const form = document.getElementById('pqForm');
     if (!form) return;
-    const fileInput = document.getElementById('pqFiles');
-    const dropzone = document.getElementById('pqDropzone');
-    const previews = document.getElementById('pqPreviews');
-    const countEl = document.getElementById('pqCount');
+    const itemsEl = document.getElementById('pqItems');
+    const addBtn = document.getElementById('pqAddItem');
     const submitBtn = document.getElementById('pqSubmit');
     const msgEl = document.getElementById('pqMsg');
     const progress = document.getElementById('pqProgress');
     const progressBar = document.getElementById('pqProgressBar');
     const successEl = document.getElementById('pqSuccess');
 
-    let photos = [];          // [{ blob, url }]
-    let processing = 0;       // photos still being compressed
+    // [{ typeKey, ageKey, paid, brand, details, photos: [{ blob, url }], processing }]
+    let items = [];
     let turnstileWidgetId = null;
 
     const isUr = () => {
       try { return currentLang === 'ur'; } catch (e) { return document.documentElement.lang === 'ur'; }
     };
     const t = (en, ur) => (isUr() ? ur : en);
+    const totalPhotos = () => items.reduce((s, it) => s + it.photos.length + it.processing, 0);
+    const busy = () => items.some(it => it.processing);
+
+    function newItem() {
+      return { typeKey: '', ageKey: 'unknown', paid: '', brand: '', details: '', photos: [], processing: 0 };
+    }
 
     function setMsg(text, isError) {
       msgEl.textContent = text || '';
@@ -9774,54 +9844,149 @@ function closeLightboxModal() {
       return blob;
     }
 
-    function render() {
-      previews.innerHTML = '';
-      photos.forEach((p, idx) => {
-        const item = document.createElement('div');
-        item.className = 'photo-preview-item';
-        const img = document.createElement('img');
-        img.src = p.url;
-        img.alt = t('Photo ', 'تصویر ') + (idx + 1);
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.className = 'photo-preview-remove';
-        rm.setAttribute('aria-label', t('Remove photo', 'تصویر ہٹائیں'));
-        rm.innerHTML = '&times;';
-        rm.onclick = () => { URL.revokeObjectURL(p.url); photos.splice(idx, 1); render(); };
-        item.append(img, rm);
-        previews.appendChild(item);
+    function el(tag, attrs, children) {
+      const n = document.createElement(tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => {
+        if (k === 'text') n.textContent = v;
+        else if (k === 'html') n.innerHTML = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v);
       });
-      const kb = Math.round(photos.reduce((s, p) => s + p.blob.size, 0) / 1024);
-      countEl.textContent = processing
-        ? t('Preparing photos…', 'تصاویر تیار ہو رہی ہیں…')
-        : (photos.length ? t(`${photos.length} of ${PQ_MAX_PHOTOS} photos · ${kb} KB`, `${photos.length} / ${PQ_MAX_PHOTOS} تصاویر · ${kb} KB`) : '');
+      (children || []).forEach(c => c && n.append(c));
+      return n;
     }
 
-    async function addFiles(fileList) {
+    function field(idx, key, labelEn, labelUr, control, optional) {
+      const id = `pq-${key}-${idx}`;
+      control.id = id;
+      const label = el('label', { class: 'form-label', for: id }, [
+        document.createTextNode(t(labelEn, labelUr) + ' '),
+        optional ? el('span', { class: 'pq-optional', text: t('(optional)', '(اختیاری)') }) : el('span', { class: 'req', text: '*' }),
+      ]);
+      return el('div', { class: 'form-group' }, [label, control]);
+    }
+
+    function renderItem(it, idx) {
+      const title = el('div', { class: 'pq-item-title', text: t(`Item ${idx + 1}`, `چیز نمبر ${idx + 1}`) });
+      const head = el('div', { class: 'pq-item-head' }, [title,
+        items.length > 1 ? el('button', { type: 'button', class: 'pq-item-remove', text: t('Remove', 'ہٹائیں'), onclick: () => removeItem(idx) }) : null]);
+
+      const type = el('select', { class: 'form-control', onchange: e => { it.typeKey = e.target.value; } });
+      type.append(el('option', { value: '', text: t('Choose what it is…', 'منتخب کریں کہ یہ کیا ہے…') }));
+      PQ_TYPES.forEach(g => {
+        const og = el('optgroup', { label: t(g.group[0], g.group[1]) });
+        g.items.forEach(([k, en, ur]) => og.append(el('option', { value: k, text: t(en, ur) })));
+        type.append(og);
+      });
+      type.value = it.typeKey;
+
+      const age = el('select', { class: 'form-control', onchange: e => { it.ageKey = e.target.value; } });
+      PQ_AGES.forEach(([k, en, ur]) => age.append(el('option', { value: k, text: t(en, ur) })));
+      age.value = it.ageKey;
+
+      const paid = el('input', { class: 'form-control', type: 'text', inputmode: 'numeric', maxlength: '9', placeholder: t('e.g. 120000', 'مثلاً 120000'), dir: 'ltr', oninput: e => { it.paid = e.target.value.replace(/[^\d]/g, ''); e.target.value = it.paid; } });
+      paid.value = it.paid;
+      const brand = el('input', { class: 'form-control', type: 'text', maxlength: '40', placeholder: t('e.g. Interwood, Habitt, local', 'مثلاً انٹر ووڈ، ہیبٹ، لوکل'), oninput: e => { it.brand = e.target.value; } });
+      brand.value = it.brand;
+      const details = el('input', { class: 'form-control', type: 'text', maxlength: '200', placeholder: t('Size, fabric, any damage…', 'سائز، کپڑا، کوئی نقص…'), oninput: e => { it.details = e.target.value; } });
+      details.value = it.details;
+
+      // Photos
+      const fileId = `pq-files-${idx}`;
+      const input = el('input', { type: 'file', id: fileId, accept: 'image/*', multiple: '' });
+      input.addEventListener('change', e => { addFiles(it, e.target.files); e.target.value = ''; });
+      const drop = el('label', { class: 'photo-dropzone', for: fileId }, [
+        input,
+        el('div', { class: 'dropzone-icon', 'aria-hidden': 'true', html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' }),
+        el('div', { class: 'dropzone-text', text: t('Tap to take or choose photos', 'تصویر لینے یا منتخب کرنے کے لیے ٹیپ کریں') }),
+        el('div', { class: 'dropzone-sub', html: t('Front, side, and any damage &middot; up to 6', 'سامنے، سائیڈ اور کوئی نقص &middot; زیادہ سے زیادہ 6') }),
+      ]);
+      ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('dragover'); }));
+      ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('dragover'); }));
+      drop.addEventListener('drop', e => addFiles(it, e.dataTransfer && e.dataTransfer.files));
+
+      const previews = el('div', { class: 'photo-previews-container' });
+      it.photos.forEach((p, pi) => {
+        previews.append(el('div', { class: 'photo-preview-item' }, [
+          el('img', { src: p.url, alt: t('Photo ', 'تصویر ') + (pi + 1) }),
+          el('button', { type: 'button', class: 'photo-preview-remove', 'aria-label': t('Remove photo', 'تصویر ہٹائیں'), html: '&times;',
+            onclick: () => { URL.revokeObjectURL(p.url); it.photos.splice(pi, 1); render(); } }),
+        ]));
+      });
+      const kb = Math.round(it.photos.reduce((s, p) => s + p.blob.size, 0) / 1024);
+      const count = el('div', { class: 'pq-count', 'aria-live': 'polite', text: it.processing
+        ? t('Preparing photos…', 'تصاویر تیار ہو رہی ہیں…')
+        : (it.photos.length ? t(`${it.photos.length} of ${PQ_MAX_PHOTOS_PER_ITEM} photos · ${kb} KB`, `${it.photos.length} / ${PQ_MAX_PHOTOS_PER_ITEM} تصاویر · ${kb} KB`) : '') });
+
+      const photosGroup = el('div', { class: 'form-group' }, [
+        el('span', { class: 'form-label' }, [document.createTextNode(t('Photos', 'تصاویر') + ' '), el('span', { class: 'req', text: '*' })]),
+        drop, previews, count,
+      ]);
+
+      return el('div', { class: 'pq-item' }, [
+        head,
+        field(idx, 'type', 'What is it?', 'یہ کیا ہے؟', type, false),
+        el('div', { class: 'form-row' }, [
+          field(idx, 'age', 'When did you buy it?', 'کب خریدا تھا؟', age, true),
+          field(idx, 'paid', 'What did you pay? (Rs)', 'کتنے میں خریدا تھا؟ (روپے)', paid, true),
+        ]),
+        el('div', { class: 'form-row' }, [
+          field(idx, 'brand', 'Brand or shop', 'برانڈ یا دکان', brand, true),
+          field(idx, 'details', 'Anything else?', 'مزید کچھ؟', details, true),
+        ]),
+        photosGroup,
+      ]);
+    }
+
+    function render() {
+      itemsEl.replaceChildren(...items.map(renderItem));
+      addBtn.textContent = t('+ Add another item', '+ ایک اور چیز شامل کریں');
+      addBtn.disabled = items.length >= PQ_MAX_ITEMS;
+    }
+
+    function removeItem(idx) {
+      items[idx].photos.forEach(p => URL.revokeObjectURL(p.url));
+      items.splice(idx, 1);
+      if (!items.length) items.push(newItem());
+      render();
+    }
+
+    async function addFiles(it, fileList) {
       setMsg('');
       const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
-      const room = PQ_MAX_PHOTOS - photos.length - processing;
-      if (files.length > room) setMsg(t(`You can add up to ${PQ_MAX_PHOTOS} photos.`, `آپ زیادہ سے زیادہ ${PQ_MAX_PHOTOS} تصاویر شامل کر سکتے ہیں۔`), true);
+      const room = Math.min(PQ_MAX_PHOTOS_PER_ITEM - it.photos.length - it.processing, PQ_MAX_PHOTOS - totalPhotos());
+      if (files.length > room) {
+        setMsg(room <= 0 && totalPhotos() >= PQ_MAX_PHOTOS
+          ? t(`You can send up to ${PQ_MAX_PHOTOS} photos in one quote.`, `ایک بار میں زیادہ سے زیادہ ${PQ_MAX_PHOTOS} تصاویر بھیجی جا سکتی ہیں۔`)
+          : t(`You can add up to ${PQ_MAX_PHOTOS_PER_ITEM} photos per item.`, `ہر چیز کی زیادہ سے زیادہ ${PQ_MAX_PHOTOS_PER_ITEM} تصاویر شامل کر سکتے ہیں۔`), true);
+      }
       const batch = files.slice(0, Math.max(0, room));
-      processing += batch.length;
+      it.processing += batch.length;
       render();
       for (const file of batch) {
         try {
           const blob = await compressPhoto(file);
-          photos.push({ blob, url: URL.createObjectURL(blob) });
+          it.photos.push({ blob, url: URL.createObjectURL(blob) });
         } catch (e) {
           setMsg(t(`Couldn't read "${file.name}". Please use a JPG or PNG photo.`, `"${file.name}" نہیں کھل سکی۔ براہِ کرم JPG یا PNG تصویر استعمال کریں۔`), true);
         } finally {
-          processing--;
+          it.processing--;
           render();
         }
       }
     }
 
-    fileInput.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
-    ['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('dragover'); }));
-    ['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('dragover'); }));
-    dropzone.addEventListener('drop', e => addFiles(e.dataTransfer && e.dataTransfer.files));
+    addBtn.addEventListener('click', () => {
+      if (items.length >= PQ_MAX_ITEMS) return;
+      items.push(newItem());
+      render();
+      const cards = itemsEl.querySelectorAll('.pq-item');
+      const last = cards[cards.length - 1];
+      if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); const sel = last.querySelector('select'); if (sel) sel.focus({ preventScroll: true }); }
+    });
+
+    // Re-draw the item cards when the page language changes.
+    new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
     // Turnstile (only when a site key is configured)
     if (PQ_TURNSTILE_SITE_KEY) {
@@ -9834,23 +9999,29 @@ function closeLightboxModal() {
       document.head.appendChild(s);
     }
 
-    function setBusy(busy) {
-      submitBtn.disabled = busy;
-      progress.classList.toggle('active', busy);
-      if (!busy) progressBar.style.width = '0';
+    function setBusy(isBusy) {
+      submitBtn.disabled = isBusy;
+      progress.classList.toggle('active', isBusy);
+      if (!isBusy) progressBar.style.width = '0';
     }
 
     form.addEventListener('submit', e => {
       e.preventDefault();
       setMsg('');
       const name = document.getElementById('pqName').value.trim();
-      const phoneRaw = document.getElementById('pqPhone').value;
-      const phone = normalizePhone(phoneRaw);
+      const phone = normalizePhone(document.getElementById('pqPhone').value);
 
       if (name.length < 2) return setMsg(t('Please enter your name.', 'براہِ کرم اپنا نام درج کریں۔'), true);
       if (!phone) return setMsg(t('Please enter a valid WhatsApp number, e.g. 0318 1234567.', 'براہِ کرم درست واٹس ایپ نمبر درج کریں، مثلاً 0318 1234567۔'), true);
-      if (processing) return setMsg(t('Please wait, photos are still being prepared.', 'براہِ کرم انتظار کریں، تصاویر تیار ہو رہی ہیں۔'), true);
-      if (!photos.length) return setMsg(t('Please add at least one photo.', 'براہِ کرم کم از کم ایک تصویر شامل کریں۔'), true);
+      if (busy()) return setMsg(t('Please wait, photos are still being prepared.', 'براہِ کرم انتظار کریں، تصاویر تیار ہو رہی ہیں۔'), true);
+      for (let i = 0; i < items.length; i++) {
+        if (!items[i].typeKey) {
+          const sel = document.getElementById(`pq-type-${i}`);
+          if (sel) sel.focus();
+          return setMsg(t(`Please choose what item ${i + 1} is.`, `براہِ کرم بتائیں کہ چیز نمبر ${i + 1} کیا ہے۔`), true);
+        }
+        if (!items[i].photos.length) return setMsg(t(`Please add at least one photo of item ${i + 1}.`, `براہِ کرم چیز نمبر ${i + 1} کی کم از کم ایک تصویر شامل کریں۔`), true);
+      }
 
       let token = '';
       if (PQ_TURNSTILE_SITE_KEY) {
@@ -9864,7 +10035,13 @@ function closeLightboxModal() {
       fd.append('lang', isUr() ? 'ur' : 'en');
       fd.append('website', document.getElementById('pqWebsite').value);
       if (token) fd.append('cf-turnstile-response', token);
-      photos.forEach((p, i) => fd.append('photos', p.blob, `photo-${i + 1}.jpg`));
+      fd.append('items', JSON.stringify(items.map(it => ({
+        typeKey: it.typeKey, ageKey: it.ageKey, paidRs: it.paid ? Number(it.paid) : null, brand: it.brand.trim(), details: it.details.trim(),
+      }))));
+      items.forEach((it, i) => it.photos.forEach((p, k) => {
+        fd.append('photos', p.blob, `item${i + 1}-photo-${k + 1}.jpg`);
+        fd.append('photo_item', String(i + 1));
+      }));
 
       setBusy(true);
       const xhr = new XMLHttpRequest();
@@ -9901,14 +10078,17 @@ function closeLightboxModal() {
     }
 
     window.pqReset = function () {
-      photos.forEach(p => URL.revokeObjectURL(p.url));
-      photos = [];
+      items.forEach(it => it.photos.forEach(p => URL.revokeObjectURL(p.url)));
+      items = [newItem()];
       render();
       setMsg('');
       successEl.classList.remove('active');
       form.style.display = '';
       if (PQ_TURNSTILE_SITE_KEY && window.turnstile) window.turnstile.reset(turnstileWidgetId);
     };
+
+    items = [newItem()];
+    render();
   })();
   </script>
 </body>

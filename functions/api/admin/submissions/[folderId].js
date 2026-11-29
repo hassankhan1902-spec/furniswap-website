@@ -1,11 +1,12 @@
 // GET  /api/admin/submissions/:folderId   submission, AI quote and review
-// POST /api/admin/submissions/:folderId   { action: "price" | "comparables" | "approve" | "sent" | "reopen" | "trash",
-//                                          finalCredit?, note?, listings? }
+// POST /api/admin/submissions/:folderId   { action: "price" | "comparables" | "adjust" | "approve" | "sent" | "reopen" | "trash",
+//                                          finalCredit?, note?, listings?, item?, fields? }
+// Quotes are always returned as version 3 (items[] + total).
 import { adminJson } from '../_middleware.js';
 import {
   getAccessToken, getFolder, getRootFolderId, readJsonFile, writeJsonFile, setAppProperties, trashFile,
 } from '../../../_lib/drive.js';
-import { priceSubmission, quoteFromAssessment } from '../../../_lib/pricing.js';
+import { priceSubmission, recalcItem, summarizeQuote, upgradeQuote } from '../../../_lib/pricing.js';
 import { cleanListings } from '../../../_lib/market.js';
 import { BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS } from '../../../_lib/valuation.js';
 
@@ -34,7 +35,7 @@ export async function onRequestGet({ env, params }) {
     status: (folder.appProperties || {}).status || 'new',
     error: (folder.appProperties || {}).error || null,
     submission,
-    quote,
+    quote: upgradeQuote(quote),
     review,
     labels: {
       types: Object.fromEntries(Object.entries(BENCHMARKS).map(([k, v]) => [k, v.name])),
@@ -85,33 +86,46 @@ export async function onRequestPost({ request, env, params, data }) {
     }
   }
 
-  // OLX listings a team member picked by hand: save them and re-apply the cap.
-  if (action === 'comparables') {
+  // Changes to one item of an existing quote, without calling the AI again:
+  //   "comparables": OLX listings a team member picked by hand (sets the cap);
+  //   "adjust": team corrections to type / condition / age / material.
+  if (action === 'comparables' || action === 'adjust') {
     const status = (folder.appProperties || {}).status;
     if (['approved', 'sent'].includes(status)) {
       return adminJson(409, { ok: false, error: 'This quote is already approved. Reopen it first.' });
     }
     if (status === 'pricing') return adminJson(409, { ok: false, error: 'The AI is still pricing this one. Try again shortly.' });
-    const quote = await readJsonFile(token, folder.id, 'quote.json');
-    if (!quote || !quote.assessment) return adminJson(409, { ok: false, error: 'Run the AI on this submission first.' });
+    const quote = upgradeQuote(await readJsonFile(token, folder.id, 'quote.json'));
+    if (!quote || !quote.items) return adminJson(409, { ok: false, error: 'Run the AI on this submission first.' });
+    const item = quote.items.find(it => it.n === (Number(body.item) || 1));
+    if (!item) return adminJson(400, { ok: false, error: 'Unknown item.' });
 
-    const picked = (Array.isArray(body.listings) ? body.listings : []).slice(0, 20)
-      .map(l => ({ ...l, similarity: 'high' }));
-    const comparables = cleanListings(picked, true, 20);
-    if (!comparables.length) return adminJson(400, { ok: false, error: 'No valid OLX listings were received.' });
-
-    const { credit, flags } = quoteFromAssessment(env, quote.assessment, comparables, 'team');
-    Object.assign(quote, {
-      comparables, comparablesSource: 'team', comparablesBy: stamp.by, comparablesAt: stamp.at, credit, flags,
-    });
+    if (action === 'comparables') {
+      const picked = (Array.isArray(body.listings) ? body.listings : []).slice(0, 20)
+        .map(l => ({ ...l, similarity: 'high' }));
+      const comparables = cleanListings(picked, true, 20);
+      if (!comparables.length) return adminJson(400, { ok: false, error: 'No valid OLX listings were received.' });
+      Object.assign(item, { comparables, comparablesSource: 'team', comparablesBy: stamp.by, comparablesAt: stamp.at });
+    } else {
+      const allowed = {
+        typeKey: Object.keys(BENCHMARKS),
+        conditionKey: Object.keys(CONDITION_RATES),
+        ageKey: Object.keys(AGE_FACTORS),
+        materialKey: Object.keys(MATERIAL_FACTORS),
+      };
+      const fields = {};
+      for (const [k, list] of Object.entries(allowed)) {
+        const v = body.fields && body.fields[k];
+        if (v == null || v === '') continue; // empty = back to the AI / customer value
+        if (!list.includes(v)) return adminJson(400, { ok: false, error: `Invalid ${k}.` });
+        fields[k] = v;
+      }
+      item.corrections = Object.keys(fields).length ? { fields, by: stamp.by, at: stamp.at } : undefined;
+    }
+    recalcItem(env, item);
+    const props = summarizeQuote(quote);
     await writeJsonFile(token, folder.id, 'quote.json', quote);
-    await setAppProperties(token, folder.id, {
-      status: 'priced',
-      minCredit: String(credit.minCredit),
-      maxCredit: String(credit.maxCredit),
-      flags: flags.join(',').slice(0, 100),
-      error: '',
-    });
+    await setAppProperties(token, folder.id, { status: 'priced', error: '', ...props });
     return adminJson(200, { ok: true, quote });
   }
 
