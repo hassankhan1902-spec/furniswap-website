@@ -396,6 +396,7 @@
             <button class="btn secondary" type="button" id="dNext" title="Shortcut: Alt+N">Skip to next</button>
             <button class="btn green" type="button" id="dWhatsApp" ${status === 'approved' || status === 'sent' ? '' : 'disabled'}>Send on WhatsApp</button>
             <button class="btn secondary" type="button" id="dPrice" ${aiEnabled ? '' : 'disabled'}>${q ? 'Re-run AI' : 'Run AI'}</button>
+            ${status === 'approved' || status === 'sent' ? '' : '<button class="btn secondary" type="button" id="dTrash" title="Moves the folder to the Google Drive trash (kept 30 days)">Delete (spam/test)</button>'}
           </div>
           <p class="hint" id="dMsg" role="status" style="margin:8px 0 0;">${r && r.approvedBy ? `Approved by ${esc(r.approvedBy)} · ${esc(fmtDate(r.approvedAt))}` : ''}${r && r.sentAt ? ` · sent ${esc(fmtDate(r.sentAt))}` : ''}</p>
         </div>
@@ -412,6 +413,7 @@
       $('dNext').addEventListener('click', openNext);
       $('dWhatsApp').addEventListener('click', sendWhatsApp);
       $('dPrice').addEventListener('click', rerun);
+      if ($('dTrash')) $('dTrash').addEventListener('click', trashCurrent);
       $('dBench').addEventListener('click', runBenchmark);
       loadBenchmark();
       showOlxPicks();
@@ -550,6 +552,19 @@
       }
       openDetail(next.folderId);
       return true;
+    }
+
+    async function trashCurrent() {
+      const s = current.submission;
+      if (!window.confirm(`Delete ${s ? s.id + ' (' + s.customer.name + ')' : 'this submission'}? It moves to the Google Drive trash, where it can be restored for 30 days.`)) return;
+      const folderId = current.folderId;
+      setBusy(true, 'Deleting…');
+      try {
+        await api(`/api/admin/submissions/${encodeURIComponent(folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'trash' }) });
+        items = items.filter(i => i.folderId !== folderId);
+        if (!openNext()) closeDrawer();
+        render();
+      } catch (err) { setBusy(false, err.message); }
     }
 
     async function rerun() {

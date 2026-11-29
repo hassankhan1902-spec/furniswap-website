@@ -135,6 +135,16 @@ export async function listSubmissionFolders(env, token, { statuses = [], pageSiz
   return { files: data.files || [], nextPageToken: data.nextPageToken || null };
 }
 
+// Moves a file or folder to the Drive trash (recoverable for 30 days).
+export async function trashFile(token, fileId) {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,trashed`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trashed: true }),
+  });
+  return driveJson(res, `trash ${fileId}`);
+}
+
 // Merges key/values into a folder's appProperties (values must be strings ≤ ~100 bytes).
 export async function setAppProperties(token, fileId, props) {
   const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,appProperties`, {

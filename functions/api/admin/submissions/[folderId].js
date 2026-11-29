@@ -1,9 +1,9 @@
 // GET  /api/admin/submissions/:folderId   submission, AI quote and review
-// POST /api/admin/submissions/:folderId   { action: "price" | "comparables" | "approve" | "sent" | "reopen",
+// POST /api/admin/submissions/:folderId   { action: "price" | "comparables" | "approve" | "sent" | "reopen" | "trash",
 //                                          finalCredit?, note?, listings? }
 import { adminJson } from '../_middleware.js';
 import {
-  getAccessToken, getFolder, getRootFolderId, readJsonFile, writeJsonFile, setAppProperties,
+  getAccessToken, getFolder, getRootFolderId, readJsonFile, writeJsonFile, setAppProperties, trashFile,
 } from '../../../_lib/drive.js';
 import { priceSubmission, quoteFromAssessment } from '../../../_lib/pricing.js';
 import { cleanListings } from '../../../_lib/market.js';
@@ -58,6 +58,19 @@ export async function onRequestPost({ request, env, params, data }) {
   }
 
   const action = body && body.action;
+
+  // Spam or test uploads: move the whole folder to the Drive trash (Google
+  // keeps it there for 30 days). Approved or sent quotes are kept.
+  if (action === 'trash') {
+    const status = (folder.appProperties || {}).status;
+    if (['approved', 'sent'].includes(status)) {
+      return adminJson(409, { ok: false, error: 'Approved or sent quotes can\'t be deleted here.' });
+    }
+    await trashFile(token, folder.id);
+    console.log(JSON.stringify({ trashed: folder.id, name: folder.name, by: data.adminEmail }));
+    return adminJson(200, { ok: true });
+  }
+
   const review = (await readJsonFile(token, folder.id, 'review.json')) || { history: [] };
   const stamp = { by: data.adminEmail, at: new Date().toISOString() };
 
