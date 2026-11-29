@@ -116,13 +116,23 @@ export async function getFolder(token, folderId) {
   return driveGet(token, `/files/${encodeURIComponent(folderId)}?fields=id,name,createdTime,appProperties,trashed,parents`, 'get folder');
 }
 
-// Lists submission folders under the root, newest first.
-export async function listSubmissionFolders(env, token, pageSize = 100) {
+// Lists submission folders under the root, newest first, one page at a time.
+// statuses: only folders whose appProperties.status is one of these (all if empty).
+// Returns { files, nextPageToken }.
+export async function listSubmissionFolders(env, token, { statuses = [], pageSize = 100, pageToken = '' } = {}) {
   const rootId = await getRootFolderId(env, token);
-  const q = `'${rootId}' in parents and mimeType = '${FOLDER_MIME}' and trashed = false`;
-  const params = new URLSearchParams({ q, fields: 'files(id,name,createdTime,appProperties)', orderBy: 'createdTime desc', pageSize: String(pageSize) });
+  let q = `'${rootId}' in parents and mimeType = '${FOLDER_MIME}' and trashed = false`;
+  const safe = statuses.filter(s => /^[a-z_]+$/.test(s));
+  if (safe.length) q += ` and (${safe.map(s => `appProperties has { key='status' and value='${s}' }`).join(' or ')})`;
+  const params = new URLSearchParams({
+    q,
+    fields: 'nextPageToken,files(id,name,createdTime,appProperties)',
+    orderBy: 'createdTime desc',
+    pageSize: String(Math.min(Math.max(pageSize, 1), 1000)),
+  });
+  if (pageToken) params.set('pageToken', pageToken);
   const data = await driveGet(token, `/files?${params}`, 'list submissions');
-  return data.files || [];
+  return { files: data.files || [], nextPageToken: data.nextPageToken || null };
 }
 
 // Merges key/values into a folder's appProperties (values must be strings ≤ ~100 bytes).

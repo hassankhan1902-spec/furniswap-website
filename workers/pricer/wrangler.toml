@@ -1,0 +1,22 @@
+# Reference config for the furniswap-pricer Worker (see index.js).
+# It is currently deployed through the Cloudflare API with these same settings;
+# with Node/Wrangler installed you could also run: npx wrangler deploy -c workers/pricer/wrangler.toml
+name = "furniswap-pricer"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[vars]
+SITE_URL = "https://furniswap.pk"
+
+[[queues.consumers]]
+queue = "furniswap-pricing"
+max_batch_size = 1
+max_batch_timeout = 1
+max_retries = 3
+max_concurrency = 3
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Secret (not in this file): INTERNAL_KEY

@@ -173,7 +173,10 @@
 
     let items = [];
     let tab = 'review';
+    let nextPageToken = null;
+    let loadSeq = 0;
     let aiEnabled = false;
+    let queueEnabled = false;
     let autoPricing = false;
     const $ = id => document.getElementById(id);
 
@@ -198,29 +201,39 @@
       $('notice').innerHTML = msg ? `<div class="notice${isErr ? ' err' : ''}">${esc(msg)}</div>` : '';
     }
 
-    async function load() {
+    // Loads the first page of the current tab (more = append the next page).
+    async function load(more) {
+      const seq = ++loadSeq;
+      const qs = new URLSearchParams({ tab });
+      if (more && nextPageToken) qs.set('pageToken', nextPageToken);
+      if (more) $('moreBtn').disabled = true;
       try {
-        const data = await api('/api/admin/submissions');
-        items = data.items;
+        const data = await api(`/api/admin/submissions?${qs}`);
+        if (seq !== loadSeq) return; // a newer load (tab switch) won
+        items = more ? items.concat(data.items) : data.items;
+        nextPageToken = data.nextPageToken;
         aiEnabled = data.aiEnabled;
+        queueEnabled = data.queueEnabled;
         $('who').textContent = data.admin || '';
         notice(aiEnabled ? '' : 'AI pricing is off: the Workers AI binding "AI" is not set up in Cloudflare.', !aiEnabled);
         render();
         autoPrice();
       } catch (err) {
-        $('list').innerHTML = '';
+        if (seq !== loadSeq) return;
+        if (!more) $('list').innerHTML = '';
         notice(err.status === 401 || err.status === 403 ? `${err.message} Reload the page to log in again.` : err.message, true);
+        if ($('moreBtn')) $('moreBtn').disabled = false;
       }
     }
 
     function render() {
       $('tabs').innerHTML = TABS.map(t => {
-        const n = items.filter(i => t.match(i.status)).length;
-        return `<button class="tab" type="button" data-tab="${t.key}" aria-pressed="${t.key === tab}">${esc(t.label)}<span class="n">${n}</span></button>`;
+        const n = t.key === tab ? `${items.length}${nextPageToken ? '+' : ''}` : '';
+        return `<button class="tab" type="button" data-tab="${t.key}" aria-pressed="${t.key === tab}">${esc(t.label)}${n ? `<span class="n">${esc(n)}</span>` : ''}</button>`;
       }).join('');
       const t = TABS.find(x => x.key === tab);
       const rows = items.filter(i => t.match(i.status));
-      $('list').innerHTML = rows.length ? rows.map(i => `
+      $('list').innerHTML = (rows.length ? rows.map(i => `
         <button class="row" type="button" data-folder="${esc(i.folderId)}">
           <div><div class="name">${esc(i.customerName || 'Customer')}</div><div class="id">${esc(i.id)} · ${esc(fmtDate(i.createdTime))}</div></div>
           <div class="range">${i.finalCredit != null ? rs(i.finalCredit) : (i.minCredit != null ? `${rs(i.minCredit)} – ${rs(i.maxCredit).replace('Rs ', '')}` : '—')}</div>
@@ -230,12 +243,16 @@
             ${(i.flags || []).map(f => `<span class="flag">${esc(FLAG_TEXT[f] || f)}</span>`).join('')}
             ${i.error ? `<span class="flag">${esc(i.error)}</span>` : ''}
           </div>
-        </button>`).join('') : '<div class="empty">Nothing here.</div>';
+        </button>`).join('') : '<div class="empty">Nothing here.</div>')
+        + (nextPageToken ? '<div style="text-align:center;margin:12px 0;"><button class="btn secondary" type="button" id="moreBtn">Load more</button></div>' : '');
+      if ($('moreBtn')) $('moreBtn').addEventListener('click', () => load(true));
     }
 
-    // Price anything the background step didn't finish, one at a time.
+    // Without the pricing queue, price anything the background step didn't
+    // finish, one at a time, while this page is open. With the queue, the
+    // pricer Worker does this on its own.
     async function autoPrice() {
-      if (!aiEnabled || autoPricing) return;
+      if (!aiEnabled || autoPricing || queueEnabled) return;
       const todo = items.filter(i => i.status === 'new' || i.status === 'stalled');
       if (!todo.length) return;
       autoPricing = true;
@@ -250,13 +267,17 @@
 
     $('tabs').addEventListener('click', e => {
       const b = e.target.closest('[data-tab]');
-      if (b) { tab = b.dataset.tab; render(); }
+      if (b && b.dataset.tab !== tab) {
+        tab = b.dataset.tab; items = []; nextPageToken = null;
+        $('list').innerHTML = '<div class="empty">Loading…</div>';
+        render(); load();
+      }
     });
     $('list').addEventListener('click', e => {
       const b = e.target.closest('[data-folder]');
       if (b) openDetail(b.dataset.folder);
     });
-    $('refreshBtn').addEventListener('click', load);
+    $('refreshBtn').addEventListener('click', () => load());
 
     // ------------------------------------------------------------ detail
     let current = null;
@@ -265,7 +286,13 @@
     function closeDrawer() { $('drawer').classList.remove('open'); $('drawerBg').classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true'); current = null; }
     $('dClose').addEventListener('click', closeDrawer);
     $('drawerBg').addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeDrawer(); return; }
+      if (!current || !$('drawer').classList.contains('open')) return;
+      // Ctrl+Enter = approve & next, Alt+N = skip to next (work while typing too).
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && $('dApproveNext') && !$('dApproveNext').disabled) { e.preventDefault(); approve(true); }
+      else if (e.altKey && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); openNext(); }
+    });
 
     async function openDetail(folderId) {
       openDrawer();
@@ -365,6 +392,8 @@
           <textarea id="dNote" rows="2">${esc(r && r.note)}</textarea>
           <div class="actions">
             <button class="btn" type="button" id="dApprove">${status === 'approved' || status === 'sent' ? 'Update approval' : 'Approve'}</button>
+            ${status === 'approved' || status === 'sent' ? '' : '<button class="btn" type="button" id="dApproveNext" title="Shortcut: Ctrl+Enter">Approve &amp; next</button>'}
+            <button class="btn secondary" type="button" id="dNext" title="Shortcut: Alt+N">Skip to next</button>
             <button class="btn green" type="button" id="dWhatsApp" ${status === 'approved' || status === 'sent' ? '' : 'disabled'}>Send on WhatsApp</button>
             <button class="btn secondary" type="button" id="dPrice" ${aiEnabled ? '' : 'disabled'}>${q ? 'Re-run AI' : 'Run AI'}</button>
           </div>
@@ -378,7 +407,9 @@
           <div id="dBenchOut" style="margin-top:10px; overflow-x:auto;"><span class="hint">Loading saved runs…</span></div>
         </div>`;
 
-      $('dApprove').addEventListener('click', approve);
+      $('dApprove').addEventListener('click', () => approve(false));
+      if ($('dApproveNext')) $('dApproveNext').addEventListener('click', () => approve(true));
+      $('dNext').addEventListener('click', openNext);
       $('dWhatsApp').addEventListener('click', sendWhatsApp);
       $('dPrice').addEventListener('click', rerun);
       $('dBench').addEventListener('click', runBenchmark);
@@ -486,20 +517,39 @@
     function setBusy(on, msg) {
       const approved = current && ['approved', 'sent'].includes(current.status);
       if ($('dApprove')) $('dApprove').disabled = on;
+      if ($('dApproveNext')) $('dApproveNext').disabled = on;
       if ($('dPrice')) $('dPrice').disabled = on || !aiEnabled;
       if ($('dWhatsApp')) $('dWhatsApp').disabled = on || !approved;
       if (msg != null) $('dMsg').textContent = msg;
     }
 
-    async function approve() {
+    async function approve(goNext) {
       const credit = Number($('dCredit').value);
-      if (!isFinite(credit) || credit < 0) { $('dMsg').textContent = 'Enter a valid credit amount.'; return; }
+      if (!$('dCredit').value || !isFinite(credit) || credit < 0) { $('dMsg').textContent = 'Enter a valid credit amount.'; return; }
+      const folderId = current.folderId;
       setBusy(true, 'Saving…');
       try {
-        await api(`/api/admin/submissions/${encodeURIComponent(current.folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'approve', finalCredit: credit, note: $('dNote').value }) });
-        await openDetail(current.folderId);
+        await api(`/api/admin/submissions/${encodeURIComponent(folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'approve', finalCredit: credit, note: $('dNote').value }) });
+        const done = items.find(i => i.folderId === folderId);
+        if (done) { done.status = 'approved'; done.finalCredit = credit; }
+        if (goNext && openNext()) { render(); return; }
+        await openDetail(folderId);
         load();
       } catch (err) { setBusy(false, err.message); }
+    }
+
+    // Opens the next quote in the list that is ready to review. Returns false
+    // (and says so) when there is none on the loaded pages.
+    function openNext() {
+      const from = current ? items.findIndex(i => i.folderId === current.folderId) : -1;
+      const ready = i => i.status === 'priced';
+      const next = items.slice(from + 1).find(ready) || items.slice(0, Math.max(from, 0)).find(ready);
+      if (!next) {
+        if ($('dMsg')) $('dMsg').textContent = nextPageToken ? 'No more on this page. Close and press "Load more".' : 'Nothing else is ready to review.';
+        return false;
+      }
+      openDetail(next.folderId);
+      return true;
     }
 
     async function rerun() {

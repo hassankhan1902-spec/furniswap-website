@@ -13,6 +13,9 @@
 //                          found or created in the account's My Drive
 //   TURNSTILE_SECRET       optional; when set, a valid Turnstile token is required
 //   AI (binding)           optional Workers AI binding; when set, uploads are priced automatically
+//   PRICING_QUEUE (binding) optional queue "furniswap-pricing"; uploads are priced by the
+//                          furniswap-pricer Worker (workers/pricer/) instead of in this request
+//   INTERNAL_KEY           secret shared with that Worker (see functions/api/internal/)
 //   GEMINI_API_KEY, GEMINI_MODEL, AI_GATEWAY_ID
 //                          optional; OLX comparables via Gemini + Google Search (see _lib/market.js)
 //   NOTIFY_EMAIL_TO, CF_ACCOUNT_ID, CF_EMAIL_API_TOKEN
@@ -116,10 +119,16 @@ export async function onRequestPost({ request, env, waitUntil }) {
       waitUntil(sendUploadNotification(env, submission).catch(e => console.error('notify failed:', e)));
     }
 
-    // Price in the background; the customer doesn't wait for it. Failures are
-    // recorded on the folder and retried from the admin page.
-    if (aiEnabled(env) && typeof waitUntil === 'function') {
-      waitUntil(priceSubmission(env, folder.id).catch(() => {}));
+    // Price in the background; the customer doesn't wait for it. With the
+    // pricing queue, the pricer Worker handles it (with retries); without it,
+    // try within this request's short background window.
+    if (aiEnabled(env)) {
+      if (env.PRICING_QUEUE) {
+        await env.PRICING_QUEUE.send({ folderId: folder.id, from: 'upload' })
+          .catch(e => console.error('queue send failed:', e)); // the cron sweep picks it up later
+      } else if (typeof waitUntil === 'function') {
+        waitUntil(priceSubmission(env, folder.id).catch(() => {}));
+      }
     }
 
     return json(200, null, { ok: true, id });
