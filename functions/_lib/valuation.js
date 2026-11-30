@@ -86,30 +86,37 @@ export const OLX_PHRASES = {
   'other': 'furniture',
 };
 
-// Words that must never be in an OLX search: colours, condition and filler.
-const QUERY_DROP = new RegExp('\\b(' + [
-  'black', 'white', 'grey', 'gray', 'silver', 'beige', 'cream', 'ivory', 'off ?white', 'brown', 'tan', 'chocolate', 'coffee',
-  'walnut colou?r', 'dark', 'light', 'red', 'maroon', 'pink', 'orange', 'yellow', 'mustard', 'golden', 'gold', 'green',
-  'olive', 'teal', 'blue', 'navy', 'turquoise', 'purple', 'violet', 'multicolou?r', 'colou?red',
-  'used', 'new', 'old', 'for sale', 'sale', 'urgent', 'good', 'excellent', 'perfect', 'condition', 'like new', 'cheap',
-].join('|') + ')\\b', 'gi');
+// The only shape/style words allowed into an OLX search. Anything else the AI
+// writes (colours, "cushions", condition, filler) is ignored. Longer phrases
+// first so "faux leather" wins over "leather".
+const OLX_SHAPE_WORDS = [
+  'sofa cum bed', 'faux leather', 'solid wood', 'glass top', 'marble top', 'wooden top', 'l shape',
+  'corner', 'round', 'oval', 'square', 'rectangular', 'extendable', 'folding', 'recliner', 'sliding',
+  'storage', 'mirror', 'leather', 'velvet', 'wooden', 'wood', 'sheesham', 'metal', 'iron', 'steel',
+  'cane', 'rattan', 'tufted', 'chesterfield', 'poshish', 'hydraulic', 'ottoman', 'bunk', 'divan',
+];
+const MAX_SHAPE_WORDS = 2;
 
-// OLX search phrase for an item: an optional shape/style hint from the AI
-// (e.g. "glass top", "L shape", "recliner") + the type's plain phrase.
+// OLX search phrase for an item: up to two allowed shape/style words found in
+// the AI's hint (e.g. "glass top", "L shape", "recliner") + the type's plain phrase.
 export function olxQueryFor(typeKey, shapeHint = '') {
   const base = OLX_PHRASES[typeKey] || OLX_PHRASES.other;
-  let hint = String(shapeHint || '').toLowerCase()
-    .replace(QUERY_DROP, ' ')
-    .replace(/[^a-z0-9 ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  // Drop words the base phrase already has (e.g. "sofa", "seater", digits).
-  const baseWords = new Set(base.toLowerCase().split(' '));
-  const skip = ['seater', 'seat', 'seats', 'set', 'table', 'sofa', 'bed', 'wardrobe', 'chair', 'chairs',
-    'with', 'and', 'of', 'the', 'a', 'an', 'for', 'in', 'on', 'to', 'its', 'has', 'piece', 'pieces'];
-  hint = hint.split(' ').filter(w => w && !baseWords.has(w) && !/^\d+$/.test(w) && !skip.includes(w))
-    .slice(0, 3).join(' ');
-  return (hint ? `${hint} ${base}` : base).slice(0, 60);
+  const baseLower = ` ${base.toLowerCase()} `;
+  let text = ` ${String(shapeHint || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  const found = [];
+  for (const phrase of OLX_SHAPE_WORDS) {
+    const at = text.indexOf(` ${phrase} `);
+    if (at === -1) continue;
+    text = text.slice(0, at) + ' '.repeat(phrase.length + 1) + text.slice(at + phrase.length + 1); // don't match "leather" again inside "faux leather"
+    if (!baseLower.includes(` ${phrase} `)) found.push({ phrase, at });
+  }
+  // "Sofa cum bed" is an item of its own: it replaces a sofa's base phrase.
+  const cumBed = found.findIndex(x => x.phrase === 'sofa cum bed');
+  const mainPhrase = cumBed !== -1 && base.endsWith('sofa') ? 'sofa cum bed' : base;
+  if (cumBed !== -1) found.splice(cumBed, 1); // never tacked onto a non-sofa type
+  // Keep the AI's word order, at most two phrases.
+  const hint = found.sort((x, y) => x.at - y.at).slice(0, MAX_SHAPE_WORDS).map(x => x.phrase === 'l shape' ? 'L shape' : x.phrase).join(' ');
+  return (hint ? `${hint} ${mainPhrase}` : mainPhrase).slice(0, 60);
 }
 
 export const olxSearchUrl = query => `https://www.olx.com.pk/items/q-${encodeURIComponent(String(query).trim().replace(/\s+/g, '-'))}`;
