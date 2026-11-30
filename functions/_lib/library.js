@@ -10,7 +10,7 @@
 //   listings(url PK, title, price_rs, city, featured, search, first_seen,
 //            last_seen, saved_by, type_key, kind, confidence, classified_at)
 
-import { BENCHMARKS } from './valuation.js';
+import { BENCHMARKS, OLX_PHRASES, olxSearchUrl } from './valuation.js';
 import { cleanListings } from './market.js';
 import { currentModel, parseModelJson } from './pricing.js';
 
@@ -23,27 +23,11 @@ const TWIN_CITIES = /islamabad|rawalpindi/i;
 
 // The weekly checklist: one OLX search per furniture type.
 export const LIBRARY_SEARCHES = [
-  ['sofa-3', '3 seater sofa'],
-  ['sofa-5', '5 seater sofa set'],
-  ['sofa-7', '7 seater sofa set'],
-  ['sofa-l', 'L shape sofa'],
-  ['sofa-1', 'sofa chair'],
-  ['bed-king', 'king size bed'],
-  ['bed-queen', 'queen size bed'],
-  ['bed-single', 'single bed'],
-  ['dining-4', '4 seater dining table'],
-  ['dining-6', '6 seater dining table'],
-  ['dining-8', '8 seater dining table'],
-  ['storage-2', '2 door wardrobe'],
-  ['storage-3', '3 door wardrobe'],
-  ['dresser', 'dressing table'],
-  ['table-center', 'center table'],
-  ['credenza', 'tv console'],
-].map(([typeKey, query]) => ({
-  typeKey,
-  query,
-  url: `https://www.olx.com.pk/items/q-${encodeURIComponent(query.replace(/\s+/g, '-'))}`,
-}));
+  'sofa-2', 'sofa-3', 'sofa-5', 'sofa-7', 'sofa-l', 'sofa-1',
+  'bed-king', 'bed-queen', 'bed-single',
+  'dining-4', 'dining-6', 'dining-8',
+  'storage-2', 'storage-3', 'dresser', 'table-center', 'credenza',
+].map(typeKey => ({ typeKey, query: OLX_PHRASES[typeKey], url: olxSearchUrl(OLX_PHRASES[typeKey]) }));
 
 export function libraryEnabled(env) {
   return Boolean(env && env.PRICES_DB);

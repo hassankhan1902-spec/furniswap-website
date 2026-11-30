@@ -9,7 +9,7 @@ import {
 import { priceSubmission, recalcItem, submissionItems, summarizeQuote, upgradeQuote } from '../../../_lib/pricing.js';
 import { SHOT_LABELS, shotsForType } from '../../../_lib/photocheck.js';
 import { cleanListings } from '../../../_lib/market.js';
-import { BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS } from '../../../_lib/valuation.js';
+import { BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS, OLX_PHRASES } from '../../../_lib/valuation.js';
 
 async function loadFolder(env, folderId) {
   if (!/^[A-Za-z0-9_-]{10,}$/.test(folderId || '')) return null;
@@ -54,6 +54,7 @@ export async function onRequestGet({ env, params }) {
       ages: Object.keys(AGE_FACTORS),
       materials: Object.keys(MATERIAL_FACTORS),
       shots: SHOT_LABELS,
+      olxPhrases: OLX_PHRASES,
     },
   });
 }

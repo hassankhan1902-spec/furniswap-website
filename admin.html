@@ -363,7 +363,8 @@
         const url = safeUrl(x.url);
         return `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}<br><span class="hint">${esc(x.city || '')}</span></td><td class="num">${rs(x.priceRs)}</td></tr>`;
       }).join('');
-      const q = a.searchQuery || (labels.types[it.typeKeyUsed] || '').replace(/\(.*\)/, '').trim();
+      // Type and shape only, never colour (older quotes: the type's plain phrase).
+      const q = it.olxQuery || (labels.olxPhrases && labels.olxPhrases[it.typeKeyUsed]) || '';
       const olxSearch = q ? `https://www.olx.com.pk/items/q-${encodeURIComponent(q.trim().replace(/\s+/g, '-'))}` : null;
       const ages = Object.fromEntries(labels.ages.map(k => [k, AGE_TEXT[k] || k]));
       const mats = Object.fromEntries(labels.materials.map(k => [k, k]));

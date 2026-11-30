@@ -56,6 +56,64 @@ export const MATERIAL_FACTORS = {
   'mixed-other': 0.95,
 };
 
+// Plain OLX search phrase per type: furniture type and size only, never
+// colour, so searches find enough listings. Used by quotes and the price
+// library's weekly checklist.
+export const OLX_PHRASES = {
+  'sofa-1': 'sofa chair',
+  'sofa-2': '2 seater sofa',
+  'sofa-3': '3 seater sofa',
+  'sofa-5': '5 seater sofa set',
+  'sofa-7': '7 seater sofa set',
+  'sofa-l': 'L shape sofa',
+  'table-center': 'center table',
+  'table-side': 'side table',
+  'table-study': 'study table',
+  'chair-office': 'office chair',
+  'bed-single': 'single bed',
+  'bed-queen': 'queen size bed',
+  'bed-king': 'king size bed',
+  'bed-suite': 'bed set',
+  'dresser': 'dressing table',
+  'dining-4': '4 seater dining table',
+  'dining-6': '6 seater dining table',
+  'dining-8': '8 seater dining table',
+  'storage-2': '2 door wardrobe',
+  'storage-3': '3 door wardrobe',
+  'storage-4': '4 door wardrobe',
+  'shelf': 'bookshelf',
+  'credenza': 'tv console',
+  'other': 'furniture',
+};
+
+// Words that must never be in an OLX search: colours, condition and filler.
+const QUERY_DROP = new RegExp('\\b(' + [
+  'black', 'white', 'grey', 'gray', 'silver', 'beige', 'cream', 'ivory', 'off ?white', 'brown', 'tan', 'chocolate', 'coffee',
+  'walnut colou?r', 'dark', 'light', 'red', 'maroon', 'pink', 'orange', 'yellow', 'mustard', 'golden', 'gold', 'green',
+  'olive', 'teal', 'blue', 'navy', 'turquoise', 'purple', 'violet', 'multicolou?r', 'colou?red',
+  'used', 'new', 'old', 'for sale', 'sale', 'urgent', 'good', 'excellent', 'perfect', 'condition', 'like new', 'cheap',
+].join('|') + ')\\b', 'gi');
+
+// OLX search phrase for an item: an optional shape/style hint from the AI
+// (e.g. "glass top", "L shape", "recliner") + the type's plain phrase.
+export function olxQueryFor(typeKey, shapeHint = '') {
+  const base = OLX_PHRASES[typeKey] || OLX_PHRASES.other;
+  let hint = String(shapeHint || '').toLowerCase()
+    .replace(QUERY_DROP, ' ')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Drop words the base phrase already has (e.g. "sofa", "seater", digits).
+  const baseWords = new Set(base.toLowerCase().split(' '));
+  const skip = ['seater', 'seat', 'seats', 'set', 'table', 'sofa', 'bed', 'wardrobe', 'chair', 'chairs',
+    'with', 'and', 'of', 'the', 'a', 'an', 'for', 'in', 'on', 'to', 'its', 'has', 'piece', 'pieces'];
+  hint = hint.split(' ').filter(w => w && !baseWords.has(w) && !/^\d+$/.test(w) && !skip.includes(w))
+    .slice(0, 3).join(' ');
+  return (hint ? `${hint} ${base}` : base).slice(0, 60);
+}
+
+export const olxSearchUrl = query => `https://www.olx.com.pk/items/q-${encodeURIComponent(String(query).trim().replace(/\s+/g, '-'))}`;
+
 // Used when the AI can't tell the age from the photos.
 export const DEFAULT_AGE_KEY = '3-5';
 

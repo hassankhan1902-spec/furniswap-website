@@ -19,7 +19,7 @@
 
 import {
   BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS, DEFAULT_AGE_KEY,
-  DEFAULT_OLX_SHARE_PCT, calculateCredit, priceFromMarket,
+  DEFAULT_OLX_SHARE_PCT, calculateCredit, priceFromMarket, olxQueryFor,
 } from './valuation.js';
 import {
   getAccessToken, getFolder, readJsonFile, downloadFile, writeJsonFile, setAppProperties,
@@ -75,7 +75,7 @@ const ASSESSMENT_SCHEMA = {
     conditionNotes: { type: 'string', description: 'Visible wear, damage or repairs, or "none visible".' },
     ageKey: { type: 'string', enum: AGE_KEYS, description: 'Use "unknown" unless the photos give real evidence of age.' },
     photoIssues: { type: 'string', description: 'Problems that limit the assessment (blurry, item cut off, several items), or "" if none.' },
-    searchQuery: { type: 'string', description: 'The search phrase a person would type on OLX to find this item.' },
+    searchQuery: { type: 'string', description: 'A short shape or style detail only, e.g. "glass top", "L shape", "corner", "recliner", "round", "sofa cum bed", or "" if none. Never colour, brand, condition or size words.' },
   },
 };
 
@@ -289,6 +289,7 @@ async function priceItem(env, token, item, model, previous) {
     photoFileIds: item.photos.map(p => p.fileId),
     assessment: a,
     typeKeyUsed: result.typeKey,
+    olxQuery: olxQueryFor(result.typeKey, a.searchQuery),
     conditionKeyUsed: result.conditionKey,
     materialKeyUsed: result.materialKey,
     ageKeyUsed: result.ageKey,
@@ -312,6 +313,8 @@ export async function recalcItem(env, item) {
   Object.assign(item, {
     market: m.market,
     typeKeyUsed: result.typeKey,
+    // A type correction changes the search too; the AI's shape hint only fits its own type.
+    olxQuery: olxQueryFor(result.typeKey, result.typeKey === item.assessment.typeKey ? item.assessment.searchQuery : ''),
     conditionKeyUsed: result.conditionKey,
     materialKeyUsed: result.materialKey,
     ageKeyUsed: result.ageKey,
@@ -464,7 +467,8 @@ function normalizeAssessment(raw) {
     conditionConfidence: pick(raw.conditionConfidence, CONFIDENCE, 'confidence', 'low'),
     conditionNotes: text(raw.conditionNotes, 300),
     ageKey: pick(raw.ageKey, AGE_KEYS, 'age', 'unknown'),
-    photoIssues: text(raw.photoIssues, 200),
+    // Models sometimes write "None" instead of leaving it empty.
+    photoIssues: /^(none|no|nil|n\/a|na|-|nothing|no issues?)\.?$/i.test(text(raw.photoIssues, 200)) ? '' : text(raw.photoIssues, 200),
     searchQuery: text(raw.searchQuery, 80),
   };
 }
