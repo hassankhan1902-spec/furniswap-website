@@ -174,6 +174,7 @@
       photo_issues: 'Photo problems',
       olx_cap_applied: 'Capped by OLX prices',
       market_check_manual: 'Check OLX prices by hand',
+      catalogue_estimate: 'No OLX price yet: catalogue estimate',
       market_data_from_search: 'OLX prices from Google search: may be stale',
       market_data_from_team: 'OLX prices added by team',
       market_data_from_library: 'OLX prices from the price library',
@@ -394,11 +395,17 @@
           </details>
 
           <dl class="kv" style="margin-top:10px;">
+            ${c.basis === 'olx' ? `
+            <dt>OLX value</dt><dd>${rs(c.olx.median)} <span class="hint">median of ${esc(c.olx.count)} used listings · ${it.market && it.market.source === 'library' ? `price library (${esc(it.market.scope)})` : 'picked by the team for this quote'}</span></dd>
+            <dt>× Our share</dt><dd>${esc(c.olx.sharePct)}% <span class="hint">(${esc(100 - c.olx.sharePct)}% less than OLX)</span></dd>
+            <dt>× Condition</dt><dd>${esc(Math.round(c.olx.conditionAdj * 100))}% <span class="hint">(${esc(labels.conditions[it.conditionKeyUsed] || it.conditionKeyUsed)})</span></dd>
+            <dt>Item credit</dt><dd class="big">${range(c)}</dd>
+            <dt class="hint">Catalogue estimate</dt><dd class="hint">${c.catalogue ? range(c.catalogue) : '—'} (for comparison: catalogue ${rs(c.benchmark)} × age ${esc(c.ageFactor)} × material ${esc(c.materialFactor)} × condition ${c.conditionRate ? `${esc(Math.round(c.conditionRate.min * 100))}–${esc(Math.round(c.conditionRate.max * 100))}%` : '—'})</dd>` : `
             <dt>Starting value</dt><dd>${rs(c.startValue || c.benchmark)} <span class="hint">(catalogue ${rs(c.benchmark)}${c.paid ? `; customer paid ${rs(c.paid.rs)}${c.paid.used ? ', counted 50%' : ', ignored: too far from catalogue'}` : ''})</span></dd>
             <dt>× Age · Material</dt><dd>${esc(c.ageFactor)} · ${esc(c.materialFactor)}</dd>
             <dt>× Condition</dt><dd>${c.conditionRate ? `${esc(Math.round(c.conditionRate.min * 100))}–${esc(Math.round(c.conditionRate.max * 100))}%` : '—'}</dd>
-            <dt>OLX</dt><dd>${c.olx && c.olx.median ? `median ${rs(c.olx.median)} of ${esc(c.olx.count)} · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}<br><span class="hint">${it.market && it.market.source === 'library' ? `from the price library (${esc(it.market.scope)})` : 'listings picked by the team for this quote'}</span>` : `no market price yet <span class="hint">(price library needs ${esc(5)}+ used listings of this type)</span>`}</dd>
-            <dt>Item credit</dt><dd class="big">${range(c)}</dd>
+            <dt>OLX</dt><dd>no OLX price yet <span class="hint">(needs 5+ used listings of this type in the price library, or 3+ picked for this quote; then credit = 85% of the OLX median)</span></dd>
+            <dt>Item credit</dt><dd class="big">${range(c)} <span class="hint" style="font-size:12px;font-weight:400;">catalogue estimate</span></dd>`}
           </dl>
           ${comps ? `<table style="margin-top:8px;"><thead><tr><th>OLX listing${it.comparablesBy ? ` <span class="hint">picked by ${esc(it.comparablesBy)}</span>` : ''}</th><th class="num">Price</th></tr></thead><tbody>${comps}</tbody></table>` : ''}
           ${olxSearch && !locked ? `<p class="hint" style="margin:10px 0 0;">OLX: <a href="${esc(olxSearch)}" target="_blank" rel="noopener noreferrer" data-olx-folder="${esc(current.folderId)}" data-olx-item="${esc(it.n)}" data-olx-id="${esc(s && s.id)}" data-olx-name="${esc(s && s.customer.name)}">search “${esc(q)}”</a>${document.documentElement.dataset.olxExtension ? ', then tick matching listings in the FurniSwap extension.' : ''}</p>` : ''}
@@ -509,7 +516,7 @@
         <h3>OLX listings you picked (${esc(olxPicks.listings.length)})</h3>
         <table><thead><tr><th>Listing</th><th class="num">Price</th></tr></thead><tbody>${rows}</tbody></table>
         ${itemSelect}
-        <p class="hint" style="margin:8px 0 0;">Applying replaces any listings already on that item. At least 3 are needed to cap the price.</p>
+        <p class="hint" style="margin:8px 0 0;">Applying replaces any listings already on that item. With 3 or more, the item's credit becomes 85% of their median price (adjusted for condition).</p>
         <div class="actions">
           <button class="btn" type="button" id="dOlxApply">Apply to quote</button>
           <button class="btn secondary" type="button" id="dOlxDiscard">Discard</button>
@@ -619,7 +626,7 @@
         </div>
         <div class="card">
           <h3>Market prices (used, last ${esc(d.windowDays)} days)</h3>
-          <p class="hint" style="margin:0 0 8px;">Median asking price of private used listings (shops, new items and featured ads left out by the AI). Quotes use it to cap credit at 70% of this median once a type has ${esc(d.minListings)}+ listings. The last column compares it to the catalogue's new price.</p>
+          <p class="hint" style="margin:0 0 8px;">Median asking price of private used listings (shops, new items and featured ads left out by the AI). Once a type has ${esc(d.minListings)}+ listings, quotes for it are priced at 85% of this median (15% less than OLX), adjusted for condition. The last column compares it to the catalogue's new price.</p>
           <div style="overflow-x:auto;"><table><thead><tr><th>Type</th><th class="num">OLX median</th><th class="num">Listings</th><th class="num">Catalogue (new)</th><th class="num">Used ÷ new</th></tr></thead><tbody>${prices}</tbody></table></div>
           <p class="hint" style="margin:8px 0 0;">${esc(d.totals.listings)} listings saved · ${esc(d.totals.used)} private used · last save ${esc(fmtDay(d.totals.lastSaved))}${d.totals.pending ? ` · ${esc(d.totals.pending)} waiting to be sorted (sorted on the next save)` : ''}</p>
         </div>`;

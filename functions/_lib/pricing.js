@@ -3,21 +3,23 @@
 //      vision model judges condition and material from that item's photos.
 //      What the customer told us (type, age, price paid) is taken as fact;
 //      a different type in the photos is flagged, not overridden.
-//   2. The calculator in valuation.js turns that into a credit range per item;
-//      Market data per item: OLX listings the team picked for this quote, else
-//      the price library (library.js) for that type; either sets the OLX cap.
+//   2. Credit per item. When there is an OLX market price for the item's type
+//      (OLX listings the team picked for this quote, 3+, else the price
+//      library, library.js, 5+): credit = 85% of the OLX median × condition
+//      adjustment (valuation.js priceFromMarket). Otherwise the catalogue
+//      formula (calculateCredit) is used and the item is flagged.
 //      Team corrections (type/condition/age/material) win over everything.
 //   3. quote.json (version 3, items[] + total) is written to the submission's
 //      Drive folder and the folder's status moves to "priced" (or "failed").
 //
 // Needs the Workers AI binding named AI (Pages → Settings → Bindings).
-// Optional env vars: AI_MODEL (default DEFAULT_MODEL below), OLX_CAP_PCT.
+// Optional env vars: AI_MODEL (default DEFAULT_MODEL below), OLX_SHARE_PCT (default 85).
 //
 // The previous Claude Haiku version is parked in functions/_legacy/anthropic/.
 
 import {
   BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS, DEFAULT_AGE_KEY,
-  DEFAULT_OLX_CAP_PCT, calculateCredit, applyOlxCap,
+  DEFAULT_OLX_SHARE_PCT, calculateCredit, priceFromMarket,
 } from './valuation.js';
 import {
   getAccessToken, getFolder, readJsonFile, downloadFile, writeJsonFile, setAppProperties,
@@ -179,17 +181,15 @@ export function quoteFromAssessment(env, a, comparables = null, source = 'team',
   const materialKey = corrections.materialKey || a.materialKey;
   const ageSource = corrections.ageKey ? 'team' : stated.ageKey && stated.ageKey !== 'unknown' ? 'customer' : a.ageKey !== 'unknown' ? 'ai' : 'assumed';
   const ageKey = corrections.ageKey || (ageSource === 'customer' ? stated.ageKey : ageSource === 'ai' ? a.ageKey : DEFAULT_AGE_KEY);
-  const capPct = Number(env.OLX_CAP_PCT) > 0 ? Number(env.OLX_CAP_PCT) : DEFAULT_OLX_CAP_PCT;
-  const credit = applyOlxCap(
+  const sharePct = Number(env.OLX_SHARE_PCT) > 0 ? Number(env.OLX_SHARE_PCT) : DEFAULT_OLX_SHARE_PCT;
+  const credit = priceFromMarket(
     calculateCredit(typeKey, conditionKey, ageKey, materialKey, { paidRs: stated.paidRs }),
-    comparables || [], capPct);
+    comparables || [], { sharePct, conditionKey });
   const flags = [];
-  if (comparables == null) {
-    flags.push('market_check_manual');
-  } else {
+  if (credit.basis === 'olx') {
     flags.push(source === 'search' ? 'market_data_from_search' : source === 'library' ? 'market_data_from_library' : 'market_data_from_team');
-    if (credit.olx.count < 3) flags.push('low_market_data');
-    if (credit.olx.applied) flags.push('olx_cap_applied');
+  } else {
+    flags.push('catalogue_estimate');
   }
   const typeStated = Boolean(corrections.typeKey || stated.typeKey);
   if (stated.typeKey && !corrections.typeKey && a.typeKey !== stated.typeKey) flags.push('type_mismatch');

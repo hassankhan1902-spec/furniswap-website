@@ -103,7 +103,7 @@ async function startPick() {
     $('msg').textContent = 'No listings with prices found on this page. Wait for it to load, or open a search results page.';
     return;
   }
-  $('msg').textContent = 'Tick only the listings that match the customer\'s item (3 or more are needed to cap the price).';
+  $('msg').textContent = 'Tick only the listings that match the customer\'s item (3 or more set the price: 85% of their median).';
   listings.forEach((l, i) => $('list').append(pickRow(l, i)));
 
   const picked = () => [...$('list').querySelectorAll('input:checked')].map(b => listings[Number(b.value)]);

@@ -59,10 +59,15 @@ export const MATERIAL_FACTORS = {
 // Used when the AI can't tell the age from the photos.
 export const DEFAULT_AGE_KEY = '3-5';
 
-// Credit is capped at this share of the median OLX used price, when enough
-// comparable listings were found. Overridable with the OLX_CAP_PCT env var.
-export const DEFAULT_OLX_CAP_PCT = 70;
+// OLX rule: when there is a market price for the item's type, the credit is
+// this share of the OLX used median ("15% less than the OLX value"),
+// adjusted for the item's condition. Overridable with the OLX_SHARE_PCT env var.
+export const DEFAULT_OLX_SHARE_PCT = 85;
 export const MIN_OLX_COMPARABLES = 3;
+// The OLX median is a typical used item; better or worse condition moves it.
+export const OLX_CONDITION_ADJ = { 'like-new': 1.10, good: 1.00, fair: 0.85, poor: 0.65 };
+const OLX_RANGE = 0.05; // credit shown as −5% … +5% around the target
+const MIN_CREDIT = 4000;
 
 const roundTo500 = n => Math.round(n / 500) * 500;
 
@@ -113,25 +118,29 @@ export function median(values) {
   return v.length % 2 ? v[mid] : Math.round((v[mid - 1] + v[mid]) / 2);
 }
 
-// Applies the OLX cap to a calculateCredit() result.
+// Prices from the OLX market when there are enough matching listings:
+//   credit = OLX median × sharePct × condition adjustment (±5% range).
+// Otherwise keeps the calculateCredit() (catalogue) result. Either way the
+// catalogue numbers are kept under `catalogue` for comparison.
 // comparables: [{ source, listingType, priceRs, similarity }]
-export function applyOlxCap(credit, comparables, capPct = DEFAULT_OLX_CAP_PCT) {
+export function priceFromMarket(credit, comparables, { sharePct = DEFAULT_OLX_SHARE_PCT, conditionKey, minCount = MIN_OLX_COMPARABLES } = {}) {
   const olxUsed = (comparables || []).filter(c =>
     c && c.source === 'olx' && c.listingType === 'used' &&
     (c.similarity === 'high' || c.similarity === 'medium') && c.priceRs > 0);
   const olxMedian = median(olxUsed.map(c => c.priceRs));
+  const conditionAdj = OLX_CONDITION_ADJ[conditionKey || credit.conditionKey] || 1;
   const result = {
     ...credit,
-    olx: { count: olxUsed.length, median: olxMedian, capPct, cap: null, applied: false },
+    basis: 'catalogue',
+    catalogue: { minCredit: credit.minCredit, maxCredit: credit.maxCredit },
+    olx: { count: olxUsed.length, median: olxMedian, sharePct, conditionAdj, target: null },
   };
-  if (olxUsed.length >= MIN_OLX_COMPARABLES && olxMedian) {
-    const cap = roundTo500(olxMedian * capPct / 100);
-    result.olx.cap = cap;
-    if (credit.maxCredit > cap) {
-      result.olx.applied = true;
-      result.maxCredit = Math.max(cap, 2000);
-      result.minCredit = Math.min(credit.minCredit, roundTo500(result.maxCredit * 0.85));
-    }
+  if (olxUsed.length >= minCount && olxMedian) {
+    const target = olxMedian * sharePct / 100 * conditionAdj;
+    result.basis = 'olx';
+    result.olx.target = Math.round(target);
+    result.minCredit = Math.max(MIN_CREDIT, roundTo500(target * (1 - OLX_RANGE)));
+    result.maxCredit = Math.max(result.minCredit + 1000, roundTo500(target * (1 + OLX_RANGE)));
   }
   return result;
 }

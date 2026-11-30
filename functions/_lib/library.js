@@ -167,7 +167,7 @@ function median(values) {
 
 // Market price for one type: Islamabad/Rawalpindi listings when there are
 // enough, otherwise all of Pakistan. Returns null when there isn't enough data.
-// { comparables (for applyOlxCap), median, count, scope }
+// { comparables (for priceFromMarket), median, count, scope }
 export async function libraryMarket(env, typeKey) {
   if (!libraryEnabled(env) || !typeKey || typeKey === 'other') return null;
   const { results } = await env.PRICES_DB.prepare(
