@@ -92,6 +92,9 @@
     .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
     .photos a { display: block; border-radius: 8px; overflow: hidden; background: #ddd; aspect-ratio: 4 / 3; }
     .photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photos a.ph { position: relative; }
+    .photos .shot { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: 11px; color: #fff; background: rgba(40, 60, 40, 0.8); }
+    .photos .shot.warn { background: rgba(196, 92, 42, 0.92); }
     dl.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; }
     dl.kv dt { color: var(--muted); }
     dl.kv dd { margin: 0; }
@@ -327,7 +330,20 @@
     function itemPhotos(s, it) {
       const all = (s && s.photos) || [];
       const mine = all.some(p => p.item) ? all.filter(p => p.item === it.n) : all;
-      return mine.map(p => `<a href="${photoUrl(p.fileId)}" target="_blank" rel="noopener"><img src="${photoUrl(p.fileId)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('');
+      const shots = (current && current.labels && current.labels.shots) || {};
+      return mine.map(p => {
+        const g = p.guide;
+        const cap = g ? (g.issue ? `<span class="shot warn">${esc(g.issue)}</span>` : g.shot && shots[g.shot] ? `<span class="shot">${esc(shots[g.shot])}${g.damage && g.shot !== 'damage' ? ' · damage' : ''}</span>` : '') : '';
+        return `<a href="${photoUrl(p.fileId)}" target="_blank" rel="noopener" class="ph"><img src="${photoUrl(p.fileId)}" alt="${esc(p.name)}" loading="lazy">${cap}</a>`;
+      }).join('');
+    }
+
+    function guideLine(it) {
+      const g = current && current.guide && current.guide[it.n];
+      if (!g) return '';
+      const shots = current.labels.shots || {};
+      const total = g.have.length + g.missing.length;
+      return `<p class="hint" style="margin:6px 0 0;">Photo guide: ${esc(g.have.length)}/${esc(total)} key shots${g.missing.length ? ` · missing: ${esc(g.missing.map(s => (shots[s] || s).toLowerCase()).join(', '))}` : ' · complete'}</p>`;
     }
 
     function renderItem(it, s, labels, locked) {
@@ -354,6 +370,7 @@
         <div class="card item-card" data-item="${esc(it.n)}">
           <h3>Item ${esc(it.n)} · ${esc(labels.types[it.typeKeyUsed] || it.typeKeyUsed)}</h3>
           <div class="photos">${itemPhotos(s, it) || '<span class="hint">No photos</span>'}</div>
+          ${guideLine(it)}
           ${said.length ? `<p style="margin:10px 0 0;"><b>Customer says:</b> ${esc(said.join(' · '))}</p>` : ''}
           <p style="margin:8px 0 0;"><b>AI sees:</b> ${esc(a.itemDescription)}</p>
           <dl class="kv" style="margin-top:8px;">

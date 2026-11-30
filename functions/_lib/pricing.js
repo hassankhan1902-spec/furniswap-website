@@ -23,6 +23,7 @@ import {
   getAccessToken, getFolder, readJsonFile, downloadFile, writeJsonFile, setAppProperties,
 } from './drive.js';
 import { libraryMarket } from './library.js';
+import { SHOT_LABELS } from './photocheck.js';
 
 // Thinking off: ~15 neurons per quote instead of 50–110, so ~50–60 quotes a day
 // stay well inside the free 10,000 neurons/day. Set AI_MODEL to the plain id
@@ -225,7 +226,28 @@ function hintFor(item) {
   if (item.details) parts.push(`Customer's note: "${String(item.details).slice(0, 120)}".`);
   if (item.brand) parts.push(`Brand: ${String(item.brand).slice(0, 40)}.`);
   if (parts.length) parts.push('Still choose typeKey from what the photos show, so we can spot mismatches.');
+  // What each photo shows, from the photo guide on the upload form.
+  const shots = item.photos.map((p, i) => (p.guide && SHOT_LABELS[p.guide.shot] ? `photo ${i + 1} = ${SHOT_LABELS[p.guide.shot].toLowerCase()}${p.guide.damage ? ' (shows damage)' : ''}` : null));
+  if (shots.some(Boolean)) parts.push(`Photo guide: ${shots.filter(Boolean).join('; ')}. Use the close-ups to judge material and condition.`);
   return parts.join(' ');
+}
+
+// Best photos for the AI first: sharp ones, then the most telling shots.
+const SHOT_PRIORITY = ['whole', 'damage', 'fabric', 'surface', 'top', 'seat', 'edge', 'joint', 'headboard', 'chair', 'side', 'inside', 'hardware', 'legs', 'label'];
+function bestPhotos(photos, n) {
+  const score = p => {
+    const g = p.guide;
+    if (!g) return 50;
+    const bad = g.blurry || g.dark || g.tooFar || g.issue ? 100 : 0;
+    const rank = SHOT_PRIORITY.indexOf(g.shot);
+    return bad + (rank === -1 ? 40 : rank);
+  };
+  // Stable: keep upload order among equals; one photo per shot before repeats.
+  const seen = new Set();
+  const sorted = photos.map((p, i) => ({ p, i, s: score(p) })).sort((a, b) => a.s - b.s || a.i - b.i);
+  const first = sorted.filter(x => { const k = x.p.guide && x.p.guide.shot; if (!k || seen.has(k)) return false; seen.add(k); return true; });
+  const rest = sorted.filter(x => !first.includes(x));
+  return [...first, ...rest].slice(0, n).map(x => x.p);
 }
 
 // Market data for one item, best first: OLX listings the team picked for this
@@ -370,7 +392,7 @@ export async function priceSubmission(env, folderId, { force = false } = {}) {
     const photosEach = Math.max(1, Math.min(MAX_PHOTOS_TO_SEND, Math.floor(28 / Math.max(all.length, 1))));
     for (const item of all) {
       const prev = previous && previous.items ? previous.items.find(p => p.n === item.n) : null;
-      items.push(await priceItem(env, token, { ...item, photos: item.photos.slice(0, photosEach) }, model, prev));
+      items.push(await priceItem(env, token, { ...item, photos: bestPhotos(item.photos, photosEach) }, model, prev));
     }
     if (!items.length) throw codedError('No photos to assess', 'no_photos');
 

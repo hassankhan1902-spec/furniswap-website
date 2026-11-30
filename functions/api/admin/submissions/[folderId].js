@@ -6,7 +6,8 @@ import { adminJson } from '../_middleware.js';
 import {
   getAccessToken, getFolder, getRootFolderId, readJsonFile, writeJsonFile, setAppProperties, trashFile,
 } from '../../../_lib/drive.js';
-import { priceSubmission, recalcItem, summarizeQuote, upgradeQuote } from '../../../_lib/pricing.js';
+import { priceSubmission, recalcItem, submissionItems, summarizeQuote, upgradeQuote } from '../../../_lib/pricing.js';
+import { SHOT_LABELS, shotsForType } from '../../../_lib/photocheck.js';
 import { cleanListings } from '../../../_lib/market.js';
 import { BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS } from '../../../_lib/valuation.js';
 
@@ -29,6 +30,15 @@ export async function onRequestGet({ env, params }) {
     readJsonFile(token, folder.id, 'quote.json'),
     readJsonFile(token, folder.id, 'review.json'),
   ]);
+  // Photo guide coverage per item: which needed shots arrived and which are missing.
+  const guide = {};
+  if (submission && (submission.photos || []).some(p => p.guide)) {
+    for (const it of submissionItems(submission)) {
+      const list = shotsForType(it.typeKey).filter(s => s !== 'label');
+      const have = new Set(it.photos.filter(p => p.guide && !p.guide.issue).flatMap(p => [p.guide.shot, p.guide.damage ? 'damage' : null]).filter(Boolean));
+      guide[it.n] = { have: list.filter(s => have.has(s)), missing: list.filter(s => !have.has(s) && s !== 'damage') };
+    }
+  }
   return adminJson(200, {
     ok: true,
     folderId: folder.id,
@@ -37,11 +47,13 @@ export async function onRequestGet({ env, params }) {
     submission,
     quote: upgradeQuote(quote),
     review,
+    guide,
     labels: {
       types: Object.fromEntries(Object.entries(BENCHMARKS).map(([k, v]) => [k, v.name])),
       conditions: Object.fromEntries(Object.entries(CONDITION_RATES).map(([k, v]) => [k, v.label])),
       ages: Object.keys(AGE_FACTORS),
       materials: Object.keys(MATERIAL_FACTORS),
+      shots: SHOT_LABELS,
     },
   });
 }

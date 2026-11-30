@@ -110,6 +110,20 @@ export async function onRequestPost({ request, env, waitUntil }) {
       appProperties: { fsId: id, status: 'new' },
     });
 
+    // Photo guide results per photo (shot label and checks), in the same order.
+    const SHOT_KEYS = ['whole', 'side', 'fabric', 'seat', 'surface', 'headboard', 'top', 'chair', 'joint', 'legs', 'inside', 'hardware', 'edge', 'damage', 'label', 'other'];
+    const metas = form.getAll('photo_meta').map(raw => {
+      let m;
+      try { m = JSON.parse(String(raw)); } catch { return null; }
+      if (!m || typeof m !== 'object') return null;
+      return {
+        shot: SHOT_KEYS.includes(m.shot) ? m.shot : '',
+        issue: String(m.issue || '').replace(/[^\p{L}\p{N} ?]/gu, '').slice(0, 30),
+        blurry: m.blurry === true, dark: m.dark === true, small: m.small === true,
+        tooFar: m.tooFar === true, damage: m.damage === true, material: m.material === true,
+      };
+    });
+
     const uploaded = [];
     const perItem = {};
     for (let i = 0; i < photos.length; i++) {
@@ -118,7 +132,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       perItem[item] = (perItem[item] || 0) + 1;
       const fileName = items ? `${id}-item${item}-photo-${perItem[item]}.jpg` : `${id}-photo-${i + 1}.jpg`;
       const file = await driveUpload(token, { name: fileName, parents: [folder.id] }, p.type || 'image/jpeg', await p.arrayBuffer());
-      uploaded.push({ name: fileName, fileId: file.id, bytes: p.size, item });
+      uploaded.push({ name: fileName, fileId: file.id, bytes: p.size, item, ...(metas.length === photos.length && metas[i] ? { guide: metas[i] } : {}) });
     }
 
     const submission = {

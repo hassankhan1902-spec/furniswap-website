@@ -3777,6 +3777,27 @@
     .pq-item select.form-control { appearance: auto; }
     .pq-optional { font-weight: 400; color: var(--charcoal-muted); }
     .pq-add-item { width: 100%; justify-content: center; margin-bottom: 18px; }
+    .pq-guide { margin: 2px 0 10px; }
+    .pq-shots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .pq-shot {
+      font-size: 11.5px; padding: 4px 9px; border-radius: var(--radius-full);
+      background: #FFFFFF; border: 1px solid var(--border-light); color: var(--charcoal-muted);
+    }
+    .pq-shot.optional { border-style: dashed; }
+    .pq-shot.done { background: var(--sage-soft); border-color: var(--sage); color: var(--charcoal); font-weight: 600; }
+    .pq-meter { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--charcoal-muted); margin-bottom: 6px; }
+    .pq-meter-bar { flex: 0 0 90px; height: 6px; border-radius: var(--radius-full); background: var(--beige-light); overflow: hidden; }
+    .pq-meter-bar span { display: block; height: 100%; background: var(--terracotta); transition: width 0.3s; }
+    .pq-meter.good .pq-meter-bar span { background: var(--sage); }
+    .pq-tip { font-size: 12.5px; color: var(--charcoal); margin: 0; padding: 8px 10px; background: #FFFFFF; border-radius: 8px; border-left: 3px solid var(--sage); }
+    .pq-tip.warn { border-left-color: var(--terracotta); }
+    .photo-preview-item.has-issue { border-color: var(--terracotta); }
+    .pq-badge {
+      position: absolute; left: 0; right: 0; bottom: 0; font-size: 9.5px; line-height: 1.25; padding: 2px 3px;
+      background: rgba(26, 26, 26, 0.72); color: #FFFFFF; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .pq-badge.ok { background: rgba(70, 110, 80, 0.85); }
+    .pq-badge.warn { background: rgba(196, 92, 42, 0.92); }
     .pq-add-item[disabled] { opacity: 0.5; cursor: not-allowed; }
     .pq-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .pq-turnstile { margin: 4px 0 18px; min-height: 0; }
@@ -9759,6 +9780,37 @@ function closeLightboxModal() {
       ['10-plus', 'More than 10 years ago', '10 سال سے زیادہ'],
     ];
 
+    // ---- Photo guide: shots we ask for, per furniture group. Keep the keys in
+    // sync with SHOTS / shotsForType in functions/_lib/photocheck.js.
+    const PQ_CHECK_EDGE = 512;        // size of the copy the AI checks
+    const PQ_BLUR_THRESHOLD = 60;     // variance of the Laplacian at 256px
+    const PQ_SHOTS = {
+      whole:     ['Whole item', 'پوری چیز', 'Step back so the whole piece fits in the photo, from the front.', 'پیچھے ہٹ کر سامنے سے پوری چیز کی تصویر لیں۔'],
+      side:      ['Side', 'سائیڈ', 'Take one from the side or at an angle.', 'سائیڈ یا ترچھے زاویے سے ایک تصویر لیں۔'],
+      fabric:    ['Fabric close-up', 'کپڑے کی قریبی تصویر', 'Go close to the fabric so we can see its texture and any wear.', 'کپڑے کے قریب جا کر تصویر لیں تاکہ اس کی بناوٹ اور گھساؤ نظر آئے۔'],
+      seat:      ['Seat cushions', 'سیٹ کے کشن', 'Show the seat cushions from close up (sagging shows here).', 'سیٹ کے کشن قریب سے دکھائیں (دبے ہوئے کشن یہاں نظر آتے ہیں)۔'],
+      surface:   ['Surface close-up', 'سطح کی قریبی تصویر', 'Go close to the wood or surface so we can see the finish.', 'لکڑی یا سطح کے قریب جا کر تصویر لیں تاکہ فنش نظر آئے۔'],
+      headboard: ['Headboard', 'ہیڈ بورڈ', 'Take a close photo of the headboard.', 'ہیڈ بورڈ کی قریب سے تصویر لیں۔'],
+      top:       ['Table top', 'میز کی سطح', 'Take a close photo of the table top.', 'میز کی سطح کی قریب سے تصویر لیں۔'],
+      chair:     ['One chair', 'ایک کرسی', 'Take one chair on its own, close up.', 'ایک کرسی کی الگ سے قریبی تصویر لیں۔'],
+      joint:     ['Joint close-up', 'جوڑ کی قریبی تصویر', 'Show a corner or joint close up (tells us how well it is built).', 'کسی کونے یا جوڑ کی قریبی تصویر لیں (اس سے بناوٹ کا پتہ چلتا ہے)۔'],
+      legs:      ['Legs / underside', 'ٹانگیں / نیچے کا حصہ', 'Show the legs or underside.', 'ٹانگوں یا نیچے کے حصے کی تصویر لیں۔'],
+      inside:    ['Inside', 'اندر کا حصہ', 'Open the doors and photograph the inside.', 'دروازے کھول کر اندر کی تصویر لیں۔'],
+      hardware:  ['Hinges / handles', 'قبضے / ہینڈل', 'Show the hinges, handles or drawer runners close up.', 'قبضوں، ہینڈلز یا درازوں کی قریبی تصویر لیں۔'],
+      edge:      ['Panel edge', 'تختے کا کنارہ', 'Photograph a panel edge close up (shows solid wood or board).', 'کسی تختے کے کنارے کی قریبی تصویر لیں (اس سے لکڑی کا پتہ چلتا ہے)۔'],
+      damage:    ['Damage (if any)', 'نقص (اگر ہو)', 'If there is any damage, show it close up. It helps us give a fair price.', 'اگر کوئی نقص ہو تو اس کی قریبی تصویر لیں۔ اس سے درست قیمت دینے میں مدد ملتی ہے۔'],
+      label:     ['Brand label (if any)', 'برانڈ لیبل (اگر ہو)', 'If there is a brand label or tag, photograph it.', 'اگر برانڈ کا لیبل یا ٹیگ ہو تو اس کی تصویر لیں۔'],
+    };
+    const PQ_OPTIONAL_SHOTS = ['damage', 'label'];
+    function shotsForType(typeKey) {
+      const k = String(typeKey || '');
+      if (k.startsWith('sofa-')) return ['whole', 'side', 'fabric', 'seat', 'legs', 'damage', 'label'];
+      if (k.startsWith('bed-') || k === 'dresser') return ['whole', 'headboard', 'joint', 'legs', 'surface', 'damage', 'label'];
+      if (k.startsWith('dining-')) return ['whole', 'top', 'chair', 'joint', 'damage', 'label'];
+      if (k.startsWith('storage-') || k === 'shelf' || k === 'credenza') return ['whole', 'inside', 'hardware', 'edge', 'damage', 'label'];
+      return ['whole', 'side', 'surface', 'joint', 'damage', 'label'];
+    }
+
     const form = document.getElementById('pqForm');
     if (!form) return;
     const itemsEl = document.getElementById('pqItems');
@@ -9840,8 +9892,50 @@ function closeLightboxModal() {
         if (quality > 0.62) quality -= 0.08;
         else { scale *= 0.85; quality = 0.75; }
       }
+      const metrics = measurePhoto(src, w0, h0);
+      const preview = drawScaled(src, w0, h0, PQ_CHECK_EDGE).toDataURL('image/jpeg', 0.7);
       if (src.close) src.close();
-      return blob;
+      return { blob, metrics, preview };
+    }
+
+    function drawScaled(src, w0, h0, maxEdge) {
+      const s = Math.min(1, maxEdge / Math.max(w0, h0));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * s));
+      c.height = Math.max(1, Math.round(h0 * s));
+      const x = c.getContext('2d');
+      x.fillStyle = '#FFFFFF';
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(src, 0, 0, c.width, c.height);
+      return c;
+    }
+
+    // Free checks in the browser: sharpness (variance of the Laplacian on a
+    // small grey copy), brightness and resolution.
+    function measurePhoto(src, w0, h0) {
+      const c = drawScaled(src, w0, h0, 256);
+      const { data, width: w, height: h } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      const g = new Float32Array(w * h);
+      let sum = 0;
+      for (let i = 0; i < w * h; i++) { const v = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]; g[i] = v; sum += v; }
+      const mean = sum / (w * h);
+      let n = 0, m = 0, m2 = 0;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          const lap = g[i - w] + g[i + w] + g[i - 1] + g[i + 1] - 4 * g[i];
+          n++; const d = lap - m; m += d / n; m2 += d * (lap - m);
+        }
+      }
+      const sharpness = n > 1 ? m2 / (n - 1) : 0;
+      return {
+        sharpness: Math.round(sharpness),
+        brightness: Math.round(mean),
+        blurry: sharpness < PQ_BLUR_THRESHOLD,
+        dark: mean < 55,
+        bright: mean > 235,
+        small: Math.min(w0, h0) < 600,
+      };
     }
 
     function el(tag, attrs, children) {
@@ -9871,7 +9965,11 @@ function closeLightboxModal() {
       const head = el('div', { class: 'pq-item-head' }, [title,
         items.length > 1 ? el('button', { type: 'button', class: 'pq-item-remove', text: t('Remove', 'ہٹائیں'), onclick: () => removeItem(idx) }) : null]);
 
-      const type = el('select', { class: 'form-control', onchange: e => { it.typeKey = e.target.value; } });
+      const type = el('select', { class: 'form-control', onchange: e => {
+        const changed = it.typeKey !== e.target.value;
+        it.typeKey = e.target.value;
+        if (changed) { it.photos.forEach(p => { if (p.ai && p.ai.status !== 'off') queueCheck(it, p); }); render(); }
+      } });
       type.append(el('option', { value: '', text: t('Choose what it is…', 'منتخب کریں کہ یہ کیا ہے…') }));
       PQ_TYPES.forEach(g => {
         const og = el('optgroup', { label: t(g.group[0], g.group[1]) });
@@ -9907,8 +10005,15 @@ function closeLightboxModal() {
 
       const previews = el('div', { class: 'photo-previews-container' });
       it.photos.forEach((p, pi) => {
-        previews.append(el('div', { class: 'photo-preview-item' }, [
+        const issue = photoIssue(p);
+        const shot = p.ai && p.ai.status === 'done' && p.ai.result.shot !== 'other' && PQ_SHOTS[p.ai.result.shot];
+        const badge = issue
+          ? el('span', { class: 'pq-badge warn', text: issue[0] })
+          : p.ai && p.ai.status === 'pending' ? el('span', { class: 'pq-badge', text: t('Checking…', 'جانچ…') })
+            : shot ? el('span', { class: 'pq-badge ok', text: '✓ ' + t(shot[0], shot[1]) }) : null;
+        previews.append(el('div', { class: 'photo-preview-item' + (issue ? ' has-issue' : '') }, [
           el('img', { src: p.url, alt: t('Photo ', 'تصویر ') + (pi + 1) }),
+          badge,
           el('button', { type: 'button', class: 'photo-preview-remove', 'aria-label': t('Remove photo', 'تصویر ہٹائیں'), html: '&times;',
             onclick: () => { URL.revokeObjectURL(p.url); it.photos.splice(pi, 1); render(); } }),
         ]));
@@ -9920,6 +10025,7 @@ function closeLightboxModal() {
 
       const photosGroup = el('div', { class: 'form-group' }, [
         el('span', { class: 'form-label' }, [document.createTextNode(t('Photos', 'تصاویر') + ' '), el('span', { class: 'req', text: '*' })]),
+        renderGuide(it),
         drop, previews, count,
       ]);
 
@@ -9939,9 +10045,102 @@ function closeLightboxModal() {
     }
 
     function render() {
+      // Keep the customer's cursor where it was (photo checks finish while they type).
+      const active = document.activeElement;
+      const focusId = active && itemsEl.contains(active) ? active.id : null;
+      const sel = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
       itemsEl.replaceChildren(...items.map(renderItem));
+      if (focusId) {
+        const again = document.getElementById(focusId);
+        if (again) {
+          again.focus({ preventScroll: true });
+          if (sel && typeof again.setSelectionRange === 'function') { try { again.setSelectionRange(sel[0], sel[1]); } catch (e) { /* not a text field */ } }
+        }
+      }
       addBtn.textContent = t('+ Add another item', '+ ایک اور چیز شامل کریں');
       addBtn.disabled = items.length >= PQ_MAX_ITEMS;
+    }
+
+    // ---- Photo guide helpers
+
+    // A problem with one photo, as [short badge, tip], or null.
+    function photoIssue(p) {
+      const m = p.metrics || {};
+      const r = p.ai && p.ai.status === 'done' ? p.ai.result : null;
+      if (r && !r.isFurniture) return [t('No furniture?', 'فرنیچر نہیں؟'), t("We can't see furniture in this photo. Please photograph the item itself.", 'اس تصویر میں فرنیچر نظر نہیں آ رہا۔ براہِ کرم خود اس چیز کی تصویر لیں۔')];
+      if (m.blurry || (r && r.blurry)) return [t('Blurry', 'دھندلی'), t('This photo is blurry. Hold the phone steady, tap the screen to focus, and retake it.', 'یہ تصویر دھندلی ہے۔ فون کو ساکت رکھیں، اسکرین پر ٹیپ کر کے فوکس کریں اور دوبارہ لیں۔')];
+      if (m.dark) return [t('Too dark', 'بہت اندھیری'), t('This photo is too dark. Turn on the lights or move near a window and retake it.', 'یہ تصویر بہت اندھیری ہے۔ لائٹ جلائیں یا کھڑکی کے قریب جا کر دوبارہ لیں۔')];
+      if (m.bright) return [t('Too bright', 'بہت روشن'), t('This photo is too bright. Avoid pointing at a window or lamp and retake it.', 'یہ تصویر بہت روشن ہے۔ کھڑکی یا بلب کی طرف رخ کیے بغیر دوبارہ لیں۔')];
+      if (r && r.tooFar) return [t('Too far', 'بہت دور'), t('The item is too far away. Move closer so we can see details.', 'چیز بہت دور ہے۔ قریب جا کر تصویر لیں تاکہ تفصیل نظر آئے۔')];
+      if (r && r.shot === 'whole' && !r.inFrame) return [t('Cut off', 'کٹی ہوئی'), t('Part of the item is cut off. Step back so all of it fits.', 'چیز کا کچھ حصہ کٹ گیا ہے۔ پیچھے ہٹ کر پوری چیز تصویر میں لائیں۔')];
+      if (m.small) return [t('Low quality', 'کم معیار'), t('This photo is very small. Please use the camera rather than a screenshot.', 'یہ تصویر بہت چھوٹی ہے۔ اسکرین شاٹ کے بجائے کیمرے سے تصویر لیں۔')];
+      return null;
+    }
+
+    function coveredShots(it) {
+      const done = new Set();
+      it.photos.forEach(p => {
+        if (photoIssue(p)) return;
+        const r = p.ai && p.ai.status === 'done' ? p.ai.result : null;
+        if (!r) return;
+        if (r.shot !== 'other') done.add(r.shot);
+        if (r.damageVisible) done.add('damage');
+      });
+      return done;
+    }
+
+    // Shot checklist, coverage meter and the next tip for one item.
+    function renderGuide(it) {
+      const list = shotsForType(it.typeKey);
+      const done = coveredShots(it);
+      const needed = list.filter(s => !PQ_OPTIONAL_SHOTS.includes(s));
+      const got = needed.filter(s => done.has(s)).length;
+      const aiOff = it.photos.some(p => p.ai && p.ai.status === 'off');
+      const chips = el('div', { class: 'pq-shots' }, list.map(s => el('span', {
+        class: 'pq-shot' + (done.has(s) ? ' done' : '') + (PQ_OPTIONAL_SHOTS.includes(s) ? ' optional' : ''),
+        text: (done.has(s) ? '✓ ' : '') + t(PQ_SHOTS[s][0], PQ_SHOTS[s][1]),
+      })));
+      // Tip: a problem with the newest photo first, else the next missing shot.
+      const latest = it.photos[it.photos.length - 1];
+      const issue = latest && photoIssue(latest);
+      const next = list.find(s => !done.has(s));
+      let tip;
+      if (!it.typeKey) tip = t('Choose what it is above, and we will tell you which photos help most.', 'اوپر منتخب کریں کہ یہ کیا ہے، ہم بتائیں گے کہ کون سی تصاویر سب سے مفید ہیں۔');
+      else if (issue) tip = issue[1];
+      else if (it.photos.some(p => p.ai && p.ai.status === 'pending')) tip = t('Checking your photo…', 'آپ کی تصویر جانچی جا رہی ہے…');
+      else if (next) tip = (it.photos.length ? t('Next: ', 'اگلی: ') : t('Start with: ', 'پہلے: ')) + t(PQ_SHOTS[next][2], PQ_SHOTS[next][3]);
+      else tip = t('Great photos, thank you! That is everything we need.', 'بہترین تصاویر، شکریہ! ہمیں جو چاہیے تھا سب مل گیا۔');
+      const level = got >= needed.length ? 'good' : got >= Math.ceil(needed.length / 2) ? 'ok' : 'low';
+      const meter = it.typeKey && it.photos.length && !aiOff
+        ? el('div', { class: 'pq-meter ' + level }, [
+          el('span', { class: 'pq-meter-bar' }, [el('span', { style: `width:${Math.round(got / needed.length * 100)}%` })]),
+          el('span', { text: t(`Photo guide: ${got} of ${needed.length} key shots`, `تصویری رہنمائی: ${needed.length} میں سے ${got} اہم تصاویر`) }),
+        ])
+        : null;
+      return el('div', { class: 'pq-guide' }, [chips, meter, el('p', { class: 'pq-tip' + (issue ? ' warn' : ''), 'aria-live': 'polite', text: tip })]);
+    }
+
+    // AI checks run one at a time for the whole form, so a burst of photos
+    // doesn't fire many requests at once. Failures just switch the AI part off.
+    let checkChain = Promise.resolve();
+    function queueCheck(it, p) {
+      p.ai = { status: 'pending' };
+      const typeKey = it.typeKey || 'other';
+      checkChain = checkChain.then(async () => {
+        if (!items.includes(it) || !it.photos.includes(p)) return;
+        try {
+          const res = await fetch('/api/photo-check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: p.preview, typeKey }),
+          });
+          const data = await res.json().catch(() => null);
+          p.ai = data && data.ok ? { status: 'done', result: data.result, typeKey } : { status: 'off', code: data && data.code };
+        } catch (e) {
+          p.ai = { status: 'off', code: 'network' };
+        }
+        render();
+      });
     }
 
     function removeItem(idx) {
@@ -9965,8 +10164,10 @@ function closeLightboxModal() {
       render();
       for (const file of batch) {
         try {
-          const blob = await compressPhoto(file);
-          it.photos.push({ blob, url: URL.createObjectURL(blob) });
+          const { blob, metrics, preview } = await compressPhoto(file);
+          const p = { blob, url: URL.createObjectURL(blob), metrics, preview, ai: null };
+          it.photos.push(p);
+          queueCheck(it, p);
         } catch (e) {
           setMsg(t(`Couldn't read "${file.name}". Please use a JPG or PNG photo.`, `"${file.name}" نہیں کھل سکی۔ براہِ کرم JPG یا PNG تصویر استعمال کریں۔`), true);
         } finally {
@@ -10041,6 +10242,13 @@ function closeLightboxModal() {
       items.forEach((it, i) => it.photos.forEach((p, k) => {
         fd.append('photos', p.blob, `item${i + 1}-photo-${k + 1}.jpg`);
         fd.append('photo_item', String(i + 1));
+        const m = p.metrics || {};
+        const r = p.ai && p.ai.status === 'done' ? p.ai.result : null;
+        fd.append('photo_meta', JSON.stringify({
+          shot: r ? r.shot : '', issue: photoIssue(p) ? photoIssue(p)[0] : '',
+          blurry: !!(m.blurry || (r && r.blurry)), dark: !!m.dark, small: !!m.small,
+          tooFar: !!(r && r.tooFar), damage: !!(r && r.damageVisible), material: !!(r && r.showsMaterial),
+        }));
       }));
 
       setBusy(true);
