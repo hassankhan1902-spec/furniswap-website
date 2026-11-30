@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FurniSwap — The Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --terra:#C45C2A; --terra-soft:#F2C9B2; --charcoal:#1A1A1A; --ink-soft:#4A4038;
+  --cream:#F5EFE6; --cream-2:#EFE6D9; --beige:#D7C6B3; --sage:#4A6741; --muted:#857767;
+  --rule:rgba(26,26,26,.14);
+}
+@page{size:A4;margin:0}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#ddd}
+body{font-family:'DM Sans',sans-serif;color:var(--charcoal);-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:9.5pt;line-height:1.55}
+h1,h2,h3,.num-badge,.back .wa .num,.step .n{font-family:'Cormorant Garamond',serif;font-variant-numeric:lining-nums}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;background:var(--cream);page-break-after:always;break-after:page;margin:0 auto}
+@media screen{.page{margin:10mm auto;box-shadow:0 4px 30px rgba(0,0,0,.18)}}
+.page:last-child{page-break-after:auto;break-after:auto}
+.pad{position:absolute;inset:18mm 18mm 16mm}
+.page.flow .pad{display:flex;flex-direction:column}
+.eyebrow{font-size:7.5pt;letter-spacing:.28em;text-transform:uppercase;font-weight:500;color:var(--terra)}
+.rule{width:14mm;height:1px;background:var(--terra);margin:5mm 0}
+h1,h2,h3{font-weight:600;line-height:1.02;letter-spacing:-.005em}
+h2{font-size:40pt}
+h2 em,h1 em{font-style:italic;color:var(--terra);font-weight:500}
+.lede{font-size:10.5pt;color:var(--ink-soft);max-width:120mm;font-weight:300}
+.folio{position:absolute;left:18mm;right:18mm;bottom:9mm;display:flex;justify-content:space-between;font-size:6.8pt;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.folio b{font-weight:500;color:var(--charcoal)}
+.on-dark .folio{color:rgba(245,239,230,.6)} .on-dark .folio b{color:var(--cream)}
+img{display:block}
+.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* COVER */
+.cover .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,26,26,.78) 0%,rgba(26,26,26,.35) 18%,rgba(26,26,26,0) 36%,rgba(26,26,26,0) 58%,rgba(26,26,26,.25) 100%)}
+.cover .top{position:absolute;top:16mm;left:18mm;right:18mm;display:flex;justify-content:space-between;align-items:flex-start;color:var(--cream)}
+.cover .top .logo{height:11mm;width:auto}
+.cover .top .ed{font-size:7pt;letter-spacing:.28em;text-transform:uppercase;text-align:right;line-height:1.8}
+.cover .panel{position:absolute;left:0;right:0;bottom:0;height:92mm;background:var(--cream);padding:11mm 18mm 0}
+.cover .arch{position:absolute;right:18mm;bottom:20mm;width:46mm;height:58mm;border-radius:23mm 23mm 0 0;background:var(--terra);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cover .arch::after{content:"";position:absolute;inset:6mm 6mm 0;border-radius:17mm 17mm 0 0;border:1px solid rgba(245,239,230,.55);border-bottom:none}
+.cover .arch b{font-family:'Cormorant Garamond',serif;font-variant-numeric:lining-nums;font-size:34pt;line-height:1;font-weight:600;margin-top:6mm}
+.cover .arch span{font-size:6.6pt;letter-spacing:.24em;text-transform:uppercase;margin-top:2mm;line-height:1.6}
+.cover h1{font-size:56pt;line-height:.92}
+.cover .tag{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:17pt;color:var(--terra);margin-top:4mm}
+.cover .sub{font-size:8pt;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);position:absolute;left:18mm;bottom:12mm}
+
+/* WELCOME */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin-top:auto}
+.step{border-top:1px solid var(--charcoal);padding-top:5mm}
+.step .n{font-size:30pt;color:var(--terra);line-height:1}
+.step h3{font-size:16pt;margin:3mm 0 2mm}
+.step p{font-size:8.8pt;color:var(--ink-soft);font-weight:300}
+.step svg{width:12mm;height:12mm;margin-top:2mm}
+.promise{display:grid;grid-template-columns:1fr 1fr;gap:4mm 10mm;margin:12mm 0 8mm;padding:8mm;background:var(--cream-2)}
+.promise div{display:flex;gap:3mm;align-items:baseline;font-size:9pt}
+.promise div::before{content:"";flex:0 0 2mm;height:2mm;border-radius:50%;background:var(--terra);transform:translateY(-.3mm)}
+.quote{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15pt;color:var(--muted);margin-top:12mm;border-left:2px solid var(--terra);padding-left:5mm;line-height:1.3}
+
+/* MADE TO MEASURE */
+.measure-img{position:absolute;right:0;top:0;width:76mm;height:86mm;object-fit:cover;border-radius:0 0 0 38mm}
+.opts{margin-top:10mm;border-top:1px solid var(--charcoal)}
+.opt{display:grid;grid-template-columns:16mm 52mm 1fr;gap:4mm;padding:6mm 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.opt .n{font-family:'Cormorant Garamond',serif;font-size:16pt;color:var(--terra);font-variant-numeric:lining-nums}
+.opt h3{font-size:15pt}
+.opt p{font-size:8.8pt;color:var(--ink-soft);font-weight:300}
+.pricing{margin-top:auto;background:var(--charcoal);color:var(--cream);padding:9mm 10mm;display:grid;grid-template-columns:1fr 62mm;gap:10mm;align-items:center}
+.pricing h3{font-size:22pt}
+.pricing h3 em{font-style:italic;color:var(--terra-soft);font-weight:500}
+.pricing p{font-size:8.8pt;font-weight:300;opacity:.9;margin-top:3mm}
+.pricing .wa{border-left:1px solid rgba(245,239,230,.25);padding-left:8mm}
+.pricing .wa small{display:block;font-size:6.8pt;letter-spacing:.26em;text-transform:uppercase;opacity:.7}
+.pricing .wa b{font-family:'Cormorant Garamond',serif;font-size:22pt;font-weight:600;font-variant-numeric:lining-nums}
+
+/* SECTION OPENER */
+.opener .label{position:absolute;left:18mm;bottom:22mm;right:18mm;color:var(--cream)}
+.opener .label .eyebrow{color:var(--cream);opacity:.85}
+.opener h2{font-size:64pt;color:var(--cream);margin-top:3mm}
+.opener .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,26,26,.35) 0%,rgba(26,26,26,0) 15%,rgba(26,26,26,0) 45%,rgba(26,26,26,.62) 100%)}
+.opener .num{position:absolute;top:16mm;right:18mm;font-family:'Cormorant Garamond',serif;font-size:13pt;color:var(--cream);font-style:italic}
+
+/* DESIGN PAGES — shared header */
+.phead{display:flex;justify-content:space-between;align-items:flex-end;gap:10mm;padding-bottom:5mm;border-bottom:1px solid var(--charcoal)}
+.phead h2{font-size:36pt;margin-top:2mm}
+.phead .lede{max-width:70mm;font-size:8.8pt;text-align:right}
+.phead.cont h2{font-size:24pt}
+.num-badge{display:inline-block;background:var(--terra);color:var(--cream);font-size:11pt;font-weight:600;line-height:1;padding:1.6mm 2.6mm 1.4mm;border-radius:0 0 3mm 0;position:absolute;left:0;top:0}
+.ask-strip{position:absolute;left:18mm;right:18mm;bottom:15mm;display:flex;justify-content:space-between;font-size:7.6pt;color:var(--ink-soft);border-top:1px solid var(--rule);padding-top:2.6mm}
+.ask-strip b{color:var(--terra);font-weight:600}
+
+/* 2×3 photo grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm 7mm;margin-top:6mm}
+.card .ph{position:relative;height:52mm;overflow:hidden;background:var(--cream-2)}
+.card .ph img{width:100%;height:100%;object-fit:cover}
+.card h3{font-size:14.5pt;margin-top:3mm}
+.card p{font-size:8.2pt;color:var(--ink-soft);font-weight:300;margin-top:.8mm}
+.grid.cont .card .ph{height:64mm}
+.custom{grid-column:1 / -1;background:var(--terra);color:var(--cream);padding:9mm 10mm;display:grid;grid-template-columns:1fr auto;gap:10mm;align-items:center;border-radius:30mm 0 0 0}
+.custom h3{font-size:24pt;padding-left:12mm}
+.custom h3 em{font-style:italic;font-weight:500}
+.custom p{font-size:8.8pt;font-weight:300;opacity:.95;margin-top:2.5mm;padding-left:12mm;max-width:92mm}
+.custom .wa{text-align:right}
+.custom .wa small{display:block;font-size:6.8pt;letter-spacing:.26em;text-transform:uppercase;opacity:.8}
+.custom .wa b{font-family:'Cormorant Garamond',serif;font-size:20pt;font-weight:600;font-variant-numeric:lining-nums}
+
+/* L-shape editorial rows */
+.lrows{margin-top:5mm}
+.lrow{display:grid;grid-template-columns:108mm 1fr;gap:7mm;padding:4mm 0;border-bottom:1px solid var(--rule)}
+.lrow .ph{position:relative;height:35mm;overflow:hidden}
+.lrows.cont .lrow{padding:5mm 0}
+.lrows.cont .lrow .ph{height:37mm}
+.lrow .ph img{width:100%;height:100%;object-fit:cover}
+.lrow .model{font-size:6.6pt;letter-spacing:.22em;text-transform:uppercase;color:var(--sage);font-weight:500}
+.lrow h3{font-size:14pt;margin:1mm 0 1.4mm}
+.lrow p{font-size:7.6pt;color:var(--ink-soft);font-weight:300;line-height:1.45}
+.lrow .notes{font-size:6.8pt;color:var(--terra);margin-top:1.4mm;letter-spacing:.02em;line-height:1.4}
+
+/* BEFORE / AFTER */
+.ba{position:absolute;top:58mm;left:18mm;right:18mm;bottom:40mm;display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.ba figure{position:relative;overflow:hidden}
+.ba img{width:100%;height:100%;object-fit:cover}
+.ba figcaption{position:absolute;left:0;top:0;background:var(--cream);padding:2mm 4mm;font-size:7pt;letter-spacing:.26em;text-transform:uppercase;font-weight:600}
+.ba figure:last-child figcaption{background:var(--terra);color:var(--cream)}
+.ba-note{position:absolute;left:18mm;right:18mm;bottom:22mm;font-size:9pt;color:var(--ink-soft)}
+
+/* PROMISE */
+.craft-img{position:absolute;left:0;right:0;top:0;height:140mm;width:100%;object-fit:cover}
+.craft-body{position:absolute;left:18mm;right:18mm;top:152mm}
+.pillars{display:grid;grid-template-columns:1fr 1fr;gap:7mm 10mm;margin-top:9mm}
+.pillars h3{font-size:15pt;margin-bottom:1.5mm}
+.pillars p{font-size:8.8pt;color:var(--ink-soft);font-weight:300}
+.pillars .ic{width:9mm;height:9mm;margin-bottom:2mm}
+
+/* BACK */
+.back{background:var(--charcoal);color:var(--cream)}
+.back .arch2{position:absolute;right:-20mm;top:-10mm;width:120mm;height:150mm;border-radius:60mm 60mm 0 0;background:var(--terra);transform:rotate(180deg);opacity:.95}
+.back .inner{position:absolute;left:18mm;right:18mm;bottom:30mm}
+.back h2{font-size:48pt;color:var(--cream)}
+.back h2 em{color:var(--terra-soft)}
+.back .wa{margin-top:10mm;display:flex;align-items:center;gap:5mm}
+.back .wa .num{font-size:34pt;font-weight:600;letter-spacing:.01em}
+.back .wa .k{font-size:7pt;letter-spacing:.28em;text-transform:uppercase;opacity:.7}
+.back .meta{margin-top:12mm;padding-top:6mm;border-top:1px solid rgba(245,239,230,.2);display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;font-size:8.3pt;font-weight:300;opacity:.9}
+.back .meta b{display:block;font-size:6.8pt;letter-spacing:.24em;text-transform:uppercase;font-weight:500;opacity:.7;margin-bottom:1.5mm}
+.back .logo{position:absolute;left:18mm;top:20mm;height:12mm}
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="page cover">
+  <img class="cover-img" src="../resources/transformation-after.jpg" alt="" style="height:212mm;object-position:50% 70%">
+  <div class="shade" style="height:212mm"></div>
+  <div class="top">
+    <img class="logo" src="../resources/furniswap-brand-logo-full-horizontal-white.png" alt="FurniSwap">
+    <div class="ed">The Collection<br>2026 — 27</div>
+  </div>
+  <div class="panel">
+    <div class="eyebrow">Pakistan's first furniture swap</div>
+    <h1 style="margin-top:5mm">Same home.<br><em>New possibilities.</em></h1>
+    <div class="tag">Sofas, L-shapes, dining &amp; beds, made to order.</div>
+    <div class="arch"><b>36</b><span>Custom<br>designs</span></div>
+  </div>
+  <div class="sub">Islamabad &amp; Rawalpindi · WhatsApp 0318 1955181</div>
+</section>
+
+<!-- WELCOME -->
+<section class="page flow">
+  <div class="pad">
+    <div class="eyebrow">Welcome</div>
+    <h2 style="font-size:48pt;margin-top:4mm">Your existing furniture<br>has value. <em>Upgrade your<br>home for less.</em></h2>
+    <div class="rule"></div>
+    <p class="lede">We assess the furniture you already own, turn it into swap credit, and make your new pieces to order, beautifully, conveniently and affordably. You only pay the difference.</p>
+    <p class="quote">Swap the old. Design the new.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01</div>
+        <svg viewBox="0 0 48 48" fill="none" stroke="#1A1A1A" stroke-width="1.6"><rect x="10" y="4" width="28" height="40" rx="4"/><circle cx="24" cy="22" r="6" stroke="#C45C2A"/><path d="M20 38h8"/></svg>
+        <h3>Send photos</h3>
+        <p>Share pictures of your old furniture on WhatsApp. We assess the condition and give you a fair swap credit, usually within 30 minutes.</p>
+      </div>
+      <div class="step">
+        <div class="n">02</div>
+        <svg viewBox="0 0 48 48" fill="none" stroke="#1A1A1A" stroke-width="1.6"><path d="M8 28v-6a5 5 0 0 1 5-5h22a5 5 0 0 1 5 5v6"/><path d="M6 28h36v8H6z"/><path d="M10 36v5M38 36v5"/><path d="M16 17v-4h16v4" stroke="#C45C2A"/></svg>
+        <h3>Choose &amp; customise</h3>
+        <p>Pick a design from this collection and customise the solid wood, fabric colour and dimensions to fit your home.</p>
+      </div>
+      <div class="step">
+        <div class="n">03</div>
+        <svg viewBox="0 0 48 48" fill="none" stroke="#1A1A1A" stroke-width="1.6"><path d="M4 14h24v20H4zM28 20h9l7 7v7H28z"/><circle cx="12" cy="36" r="4" fill="#F5EFE6"/><circle cx="36" cy="36" r="4" fill="#F5EFE6"/><path d="M8 22h12" stroke="#C45C2A"/></svg>
+        <h3>Same-day swap</h3>
+        <p>We deliver your new furniture, set it up in your room and take away the old, all in a single trip.</p>
+      </div>
+    </div>
+    <div class="promise">
+      <div>Free in-home estimate, no obligation</div>
+      <div>Delivery, in-room assembly &amp; old furniture removal included</div>
+      <div>1-year warranty on new items</div>
+      <div>Only verified, uniformed FurniSwap staff in your home</div>
+    </div>
+  </div>
+  <div class="folio"><span><b>FurniSwap</b> — The Collection</span><span class="pn"></span></div>
+</section>
+
+<!-- MADE TO MEASURE -->
+<section class="page flow">
+  <img class="measure-img" src="img/bed-01.jpg" alt="" style="object-position:35% 50%">
+  <div class="pad">
+    <div class="eyebrow">Custom-made to order</div>
+    <h2 style="margin-top:4mm;font-size:42pt">Made to<br>your <em>measure.</em></h2>
+    <div class="rule"></div>
+    <p class="lede" style="max-width:92mm">Every design in this book is an inspiration, not a fixed product. We build each piece around your room, your family and your taste.</p>
+    <div class="opts">
+      <div class="opt"><span class="n">01</span><h3>The design</h3><p>Choose any design number from this book, or mix details from several.</p></div>
+      <div class="opt"><span class="n">02</span><h3>Size &amp; orientation</h3><p>Proportions, seat depth, left- or right-hand chaise, bed size.</p></div>
+      <div class="opt"><span class="n">03</span><h3>Wood &amp; finish</h3><p>Solid wood frames and legs, in the tone that suits your room.</p></div>
+      <div class="opt"><span class="n">04</span><h3>Fabric &amp; colour</h3><p>Upholstery texture and colour, from soft bouclé to performance weaves.</p></div>
+      <div class="opt"><span class="n">05</span><h3>Tops &amp; details</h3><p>Wood, marble or glass dining tops; headboard style; storage.</p></div>
+    </div>
+    <div class="pricing">
+      <div>
+        <h3>Price on <em>request.</em></h3>
+        <p>Because every piece is made to order, the price depends on the size, materials and finish you choose. Final specifications, swap credit and pricing are confirmed after assessment and consultation.</p>
+      </div>
+      <div class="wa"><small>Send the design number on WhatsApp</small><b>0318 1955181</b></div>
+    </div>
+  </div>
+  <div class="folio"><span><b>FurniSwap</b> — The Collection</span><span class="pn"></span></div>
+</section>
+
+<!-- LIVING OPENER -->
+<section class="page opener on-dark">
+  <img class="cover-img" src="../resources/hero-sofa.jpg" alt="" style="object-position:62% 50%">
+  <div class="shade"></div>
+  <div class="num">Sofas</div>
+  <div class="label">
+    <div class="eyebrow">Living Room</div>
+    <h2>Where the day<br><em style="color:#F2C9B2">slows down.</em></h2>
+  </div>
+  <div class="folio"><span><b>FurniSwap</b> — The Collection</span><span class="pn"></span></div>
+</section>
+
+<!-- DESIGN PAGES (built by the script below) -->
+<div id="designs"></div>
+
+<!-- BEFORE / AFTER -->
+<section class="page">
+  <div class="pad">
+    <div class="eyebrow">One room, one visit</div>
+    <h2 style="margin-top:4mm">Same home. <em>New possibilities.</em></h2>
+  </div>
+  <div class="ba">
+    <figure><img src="../resources/transformation-before.jpg" alt=""><figcaption>Before</figcaption></figure>
+    <figure><img src="../resources/transformation-after.jpg" alt=""><figcaption>After</figcaption></figure>
+  </div>
+  <div class="ba-note">The old sofa set became swap credit. The new one arrived, was assembled, and the old one left, all in one trip.</div>
+  <div class="folio"><span><b>FurniSwap</b> — The Collection</span><span class="pn"></span></div>
+</section>
+
+<!-- PROMISE -->
+<section class="page">
+  <img class="craft-img" src="../resources/artisan-workshop.jpg" alt="" style="object-position:55% 40%">
+  <div class="craft-body">
+    <div class="eyebrow">The FurniSwap promise</div>
+    <h2 style="font-size:36pt;margin-top:3mm">No bargaining. No strangers.<br><em>Zero tension.</em></h2>
+    <div class="pillars">
+      <div>
+        <svg class="ic" viewBox="0 0 36 36" fill="none" stroke="#C45C2A" stroke-width="1.6"><path d="M18 3l12 5v9c0 8-5 13-12 16C11 30 6 25 6 17V8z"/><path d="M12 18l4 4 8-8" stroke="#1A1A1A"/></svg>
+        <h3>Verified staff only</h3><p>Only verified, uniformed FurniSwap carpentry staff visit your home for pickup and setup.</p>
+      </div>
+      <div>
+        <svg class="ic" viewBox="0 0 36 36" fill="none" stroke="#C45C2A" stroke-width="1.6"><path d="M4 22a14 14 0 0 1 24-10"/><path d="M28 5v7h-7"/><path d="M32 14a14 14 0 0 1-24 10" stroke="#1A1A1A"/><path d="M8 31v-7h7" stroke="#1A1A1A"/></svg>
+        <h3>One-day coordinated swap</h3><p>New furniture in and old furniture out on the same vehicle, in one visit.</p>
+      </div>
+      <div>
+        <svg class="ic" viewBox="0 0 36 36" fill="none" stroke="#C45C2A" stroke-width="1.6"><rect x="5" y="9" width="26" height="20" rx="2"/><path d="M5 15h26" stroke="#1A1A1A"/><path d="M12 5v7M24 5v7" stroke="#1A1A1A"/></svg>
+        <h3>1-year warranty</h3><p>Every new item comes with a one-year warranty.</p>
+      </div>
+      <div>
+        <svg class="ic" viewBox="0 0 36 36" fill="none" stroke="#C45C2A" stroke-width="1.6"><circle cx="18" cy="18" r="13"/><path d="M18 10v8l5 3" stroke="#1A1A1A"/></svg>
+        <h3>Quick, free quotes</h3><p>Send photos on WhatsApp for a free price check, usually answered in about 30 minutes.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span><b>FurniSwap</b> — The Collection</span><span class="pn"></span></div>
+</section>
+
+<!-- BACK COVER -->
+<section class="page back on-dark">
+  <div class="arch2"></div>
+  <img class="logo" src="../resources/furniswap-brand-logo-full-horizontal-white.png" alt="FurniSwap">
+  <div class="inner">
+    <div class="eyebrow" style="color:#F2C9B2">Start your swap</div>
+    <h2 style="margin-top:4mm">Send us a photo.<br><em>We'll do the rest.</em></h2>
+    <div class="wa">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="19" stroke="#F5EFE6" stroke-width="1.4"/><path d="M12 28l1.5-4.5A9 9 0 1 1 17 27z" stroke="#F5EFE6" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <div><div class="k">WhatsApp</div><div class="num">0318 1955181</div></div>
+    </div>
+    <div class="meta">
+      <div><b>We serve</b>Islamabad &amp; Rawalpindi</div>
+      <div><b>Free</b>In-home estimate, delivery, assembly &amp; old furniture removal</div>
+      <div><b>Made to order</b>Send the design number and a photo of your old furniture for a quote including your swap credit.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ======== YOUR DESIGNS — edit names and lines here ======== */
+const sets = [
+ { id:'sofa', layout:'grid', no:'01', label:'Modern Sofas', title:'Sofa <em>inspirations.</em>',
+   lede:'Six silhouettes for the heart of the home, each made to your size and fabric.',
+   items:[
+    ['Sculptural Curved Sofa','Bouclé curves with a low, sculpted back.'],
+    ['Modular Sectional','Deep modules you can arrange around your room.'],
+    ['Minimalist Sofa','Clean track arms on slim tapered legs.'],
+    ['L-Shaped Corner Sofa','Generous corner seating with a wide chaise.'],
+    ['Contemporary Luxury','Soft upholstery framed by rich walnut arms.'],
+    ['Mid-Century Modern','Button-tufted back on splayed wooden legs.'],
+ ]},
+ { id:'lshape', layout:'rows', no:'02', label:'L-Shape Sofas', title:'The L-shape <em>edit.</em>',
+   lede:'Ten L-shaped sofa directions. Dimensions, orientation and finish are customisable.',
+   items:[
+    ['Contemporary Cream Sectional','Clean lines, a bright upholstery palette and a generous chaise create a calm centrepiece for contemporary rooms.','Cream textured fabric / broad armrests / adaptable chaise'],
+    ['Taupe Family Corner Sofa','A welcoming corner arrangement balances supportive back cushions with ample everyday seating.','Taupe performance fabric / family seating / plush back cushions'],
+    ['Minimal Low-Profile L Sofa','A grounded silhouette and deep seating make this design especially suited to minimalist spaces.','Low profile / generous seat depth / tailored upholstery'],
+    ['Curved Chaise Sectional','Soft curves transition into an inviting chaise for a sculptural but relaxed living-room look.','Rounded arms / flowing chaise / tactile upholstery'],
+    ['Deep-Seated Lounge L Sofa','Relaxed cushions and an oversized corner configuration are designed for comfortable lounging.','Deep seat / loose cushions / lounge-scale profile'],
+    ['Walnut Accent Sectional','Warm timber accents frame an upholstered sectional, bringing craftsmanship into focus.','Walnut-tone detailing / structured base / custom upholstery'],
+    ['Boucle Corner Sofa','A softly textured corner sofa brings approachable luxury and generous comfort.','Boucle-style texture / corner chaise / relaxed cushions'],
+    ['Modern Tufted L Sofa','Tailored channel-style tufting adds a distinctive statement to this L-shaped composition.','Tufted upholstery / geometric lines / statement profile'],
+    ['Sage Luxe Sectional','A muted green sectional offers colour without overwhelming a warm neutral interior.','Sage upholstery / broad seats / customisable chaise'],
+    ['Sculptural L-Shape Sofa','A sculptural, rounded composition with a flowing chaise and softly upholstered edges.','Curved profile / soft seating / modern silhouette'],
+ ]},
+ { id:'dining', layout:'grid', no:'03', label:'Dining', title:'Gather <em>well.</em>',
+   lede:'Ten dining sets in wood, marble and glass. Choose your size, top and upholstery.',
+   items:[
+    ['Classic Wooden Dining Set','Solid wood table with upholstered side chairs.'],
+    ['Marble Top Dining Set','Marble top on a fluted walnut pedestal.'],
+    ['Round Dining Set','Fluted pedestal base with curved tub chairs.'],
+    ['Glass Top Dining Set','Glass top over a sculptural crossed-wood base.'],
+    ['Extension Dining Table','A long table that grows for big family dinners.'],
+    ['Modern Pedestal Dining Set','Round stone-look top on a tapered pedestal.'],
+    ['Bench Style Dining Set','Wood top on steel legs, with a padded bench.'],
+    ['Luxury Upholstered Dining Set','Channel-back chairs and a brass-trimmed table.'],
+    ['Solid Wood Slab Table','Live-edge slab on a black steel frame.'],
+    ['Compact 4-Seater Dining Set','A square table sized for smaller spaces.'],
+ ]},
+ { id:'bed', layout:'grid', no:'04', label:'Bedroom', title:'Rest, <em>refined.</em>',
+   lede:'Ten custom bed designs. Choose your size, fabric and finish.',
+   items:[
+    ['Channel Tufted Bed','Tall channel-stitched headboard with soft wings.'],
+    ['Arched Upholstered Bed','A rounded arch headboard in textured fabric.'],
+    ['Floating Platform Bed','Walnut platform with warm under-bed lighting.'],
+    ['Box Tufted Bed','Grid-tufted headboard on an upholstered base.'],
+    ['Wingback Bed','Curved wings that frame the pillows.'],
+    ['Storage Bed','Lift-up base with hidden storage underneath.'],
+    ['Wooden Slatted Bed','Solid wood frame with a slatted headboard.'],
+    ['Low-Profile Modern Bed','A low upholstered base with a clean, modern line.'],
+    ['Canopy Bed','Four-post wooden canopy frame.'],
+    ['Panelled Headboard Bed','Vertical panels with a slim brass outline.'],
+ ]},
+];
+/* ========================================================== */
+
+const pad2 = n => String(n).padStart(2,'0');
+const folio = '<div class="folio"><span><b>FurniSwap</b> — The Collection</span><span class="pn"></span></div>';
+const ask = set => `<div class="ask-strip"><span>Price on request · Every design is custom-made to order</span><span>Send the design number on WhatsApp <b>0318 1955181</b></span></div>`;
+function head(set, first){
+  return first
+    ? `<div class="phead"><div><div class="eyebrow">No. ${set.no} — ${set.label}</div><h2>${set.title}</h2></div><p class="lede">${set.lede}</p></div>`
+    : `<div class="phead cont"><div><div class="eyebrow">No. ${set.no} — ${set.label}, continued</div></div></div>`;
+}
+const card = (set,it,i) => `<div class="card"><div class="ph"><img src="img/${set.id}-${pad2(i+1)}.jpg" alt=""><span class="num-badge">${pad2(i+1)}</span></div><h3>${it[0]}</h3><p>${it[1]}</p></div>`;
+const custom = set => `<div class="custom"><div><h3>Customise <em>any design.</em></h3><p>Change the size, wood, fabric and finish of any piece here. Send us the design number and a photo of your old furniture for a quote with your swap credit.</p></div><div class="wa"><small>WhatsApp</small><b>0318 1955181</b></div></div>`;
+const row = (set,it,i) => `<div class="lrow"><div class="ph"><img src="img/${set.id}-${pad2(i+1)}.jpg" alt=""><span class="num-badge">${pad2(i+1)}</span></div><div><div class="model">Model FS-L${pad2(i+1)}</div><h3>${it[0]}</h3><p>${it[1]}</p><div class="notes">${it[2]}</div></div></div>`;
+
+let html = '';
+for (const set of sets){
+  const per = set.layout==='rows' ? 5 : 6;
+  for (let start=0, pg=0; start<set.items.length; start+=per, pg++){
+    const chunk = set.items.slice(start, start+per);
+    let body;
+    if (set.layout==='rows') body = `<div class="lrows${pg?' cont':''}">${chunk.map((it,j)=>row(set,it,start+j)).join('')}</div>`;
+    else body = `<div class="grid${pg?' cont':''}">${chunk.map((it,j)=>card(set,it,start+j)).join('')}${chunk.length<=4?custom(set):''}</div>`;
+    html += `<section class="page"><div class="pad">${head(set,pg===0)}${body}</div>${ask(set)}${folio}</section>`;
+  }
+}
+document.getElementById('designs').outerHTML = html;
+document.querySelectorAll('.page').forEach((p,i)=>{ const pn=p.querySelector('.pn'); if(pn) pn.textContent=pad2(i+1); });
+</script>
+</body>
+</html>

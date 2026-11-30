@@ -4990,6 +4990,33 @@
       }
     }
 
+    /* Downloadable PDF catalogue */
+    .lookbook-banner {
+      margin: 0 0 36px;
+      justify-content: flex-start;
+    }
+    .lookbook-cover {
+      flex: 0 0 150px;
+      display: block;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.2s ease;
+    }
+    .lookbook-cover:hover { transform: translateY(-4px); }
+    .lookbook-cover img { display: block; width: 100%; height: auto; }
+    .lookbook-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .lookbook-actions a { text-decoration: none; }
+    @media (max-width: 768px) {
+      .lookbook-cover { flex: none; width: 170px; }
+      .lookbook-actions { justify-content: center; }
+    }
+
     /* -------------------------------------------------------------
        WHY US: 4 CLEAN BENEFIT PILLARS
        ------------------------------------------------------------- */
@@ -5577,6 +5604,24 @@
         </p>
       </div>
 
+      <!-- Downloadable PDF Catalogue -->
+      <div class="design-freedom-simple lookbook-banner" id="lookbook">
+        <a class="lookbook-cover" href="catalogue/FurniSwap-Lookbook.pdf" target="_blank" rel="noopener" aria-label="Open the FurniSwap catalogue (PDF)">
+          <img src="catalogue/lookbook-cover.jpg" width="480" height="679" alt="Cover of the FurniSwap catalogue, The Collection 2026–27" loading="lazy">
+        </a>
+        <div>
+          <span class="section-tag" style="margin-bottom:6px;" data-i18n="lookbook_tag">New Catalogue 2026&ndash;27</span>
+          <h3 style="font-family:var(--font-heading); font-size:28px; font-weight:700; color:var(--charcoal); margin:0 0 8px;" data-i18n="lookbook_title">The Collection: 36 custom designs</h3>
+          <p style="font-size:14.5px; color:var(--charcoal-600); margin:0; max-width:620px;" data-i18n="lookbook_desc">
+            Sofas, L-shape sofas, dining sets and beds, all made to order. Send us the design number on WhatsApp for a quote.
+          </p>
+          <div class="lookbook-actions">
+            <a class="btn-primary" href="catalogue/FurniSwap-Lookbook.pdf" target="_blank" rel="noopener"><span data-i18n="lookbook_view">View Catalogue</span></a>
+            <a class="btn-secondary" href="catalogue/FurniSwap-Lookbook.pdf" download="FurniSwap-Catalogue-2026-27.pdf"><span data-i18n="lookbook_download">Download PDF (7 MB)</span></a>
+          </div>
+        </div>
+      </div>
+
       <!-- Single-Row Clean Filters -->
       <div class="cat-filter-bar" id="roomFilterPills">
         <button class="cat-filter-btn active" onclick="filterCatalogue('room', 'all', this)" data-i18n="filter_all">All Items</button>
@@ -5896,6 +5941,7 @@
             <li><a href="#how" data-i18n="nav_how">How It Works</a></li>
             <li><a href="#valuation" data-i18n="nav_valuation">Upload &amp; Value</a></li>
             <li><a href="#catalogue" data-i18n="nav_catalogue">Furniture Collection</a></li>
+            <li><a href="catalogue/FurniSwap-Lookbook.pdf" target="_blank" rel="noopener" data-i18n="footer_lookbook">Catalogue (PDF)</a></li>
             <li><a href="javascript:void(0)" onclick="openCustomerPortal()" data-i18n="nav_account">Customer Dashboard</a></li>
             <li><a href="#why-us" data-i18n="nav_why">Why FurniSwap</a></li>
             <li><a href="#faq" data-i18n="nav_faq">Questions &amp; Answers</a></li>
@@ -6833,6 +6879,13 @@
         ur: '&ldquo;اپنے کمرے کا سائز یا پنٹریسٹ سے پسندیدہ تصویر لائیں۔ ہم ٹھوس لکڑی، فوم اور کپڑے کا انتخاب آپ کے گھر کے مطابق کریں گے۔&rdquo;'
       },
       freedom_cta: { en: 'Consult Our Design Workshop', ur: 'ہمارے ڈیزائنر سے مشورہ کریں' },
+
+      lookbook_tag: { en: 'New Catalogue 2026&ndash;27', ur: 'نیا کیٹلاگ 2026&ndash;27' },
+      lookbook_title: { en: 'The Collection: 36 custom designs', ur: 'ہماری کلیکشن: 36 کسٹم ڈیزائن' },
+      lookbook_desc: { en: 'Sofas, L-shape sofas, dining sets and beds, all made to order. Send us the design number on WhatsApp for a quote.', ur: 'صوفے، ایل شیپ صوفے، ڈائننگ سیٹ اور بیڈ، سب آرڈر پر تیار۔ قیمت کے لیے ڈیزائن نمبر واٹس ایپ پر بھیجیں۔' },
+      lookbook_view: { en: 'View Catalogue', ur: 'کیٹلاگ دیکھیں' },
+      lookbook_download: { en: 'Download PDF (7 MB)', ur: 'پی ڈی ایف ڈاؤن لوڈ کریں (7 MB)' },
+      footer_lookbook: { en: 'Catalogue (PDF)', ur: 'کیٹلاگ (پی ڈی ایف)' },
 
       qsc_tag: { en: 'Transparent Quotation Format', ur: 'شفاف کوٹیشن کا نمونہ' },
       qsc_design_label: { en: 'Requested Design:', ur: 'مطلوبہ ڈیزائن:' },
