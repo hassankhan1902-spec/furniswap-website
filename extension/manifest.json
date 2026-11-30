@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FurniSwap tools",
-  "version": "1.1.0",
-  "description": "Pick OLX listings for a FurniSwap quote, or export the tables and lists on the page you're viewing to CSV.",
+  "version": "1.2.0",
+  "description": "Pick OLX listings for a FurniSwap quote, save OLX prices to the FurniSwap price library, or export page tables and lists to CSV.",
   "permissions": ["activeTab", "scripting", "storage"],
   "action": { "default_title": "FurniSwap tools", "default_popup": "popup.html" },
   "content_scripts": [

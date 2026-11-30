@@ -135,6 +135,7 @@
       <a href="/" aria-label="FurniSwap home"><img src="resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap"></a>
       <h1>Quote Review</h1>
       <span class="who" id="who"></span>
+      <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
     </div>
   </header>
@@ -172,6 +173,7 @@
       market_check_manual: 'Check OLX prices by hand',
       market_data_from_search: 'OLX prices from Google search: may be stale',
       market_data_from_team: 'OLX prices added by team',
+      market_data_from_library: 'OLX prices from the price library',
       type_mismatch: 'Photos look like a different type than the customer said',
       paid_price_unusual: 'Price paid ignored: far from catalogue',
       corrected_by_team: 'Corrected by team',
@@ -378,7 +380,7 @@
             <dt>Starting value</dt><dd>${rs(c.startValue || c.benchmark)} <span class="hint">(catalogue ${rs(c.benchmark)}${c.paid ? `; customer paid ${rs(c.paid.rs)}${c.paid.used ? ', counted 50%' : ', ignored: too far from catalogue'}` : ''})</span></dd>
             <dt>× Age · Material</dt><dd>${esc(c.ageFactor)} · ${esc(c.materialFactor)}</dd>
             <dt>× Condition</dt><dd>${c.conditionRate ? `${esc(Math.round(c.conditionRate.min * 100))}–${esc(Math.round(c.conditionRate.max * 100))}%` : '—'}</dd>
-            <dt>OLX</dt><dd>${c.olx && c.olx.median ? `median ${rs(c.olx.median)} of ${esc(c.olx.count)} · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}` : `not enough listings (${esc(c.olx ? c.olx.count : 0)})`}</dd>
+            <dt>OLX</dt><dd>${c.olx && c.olx.median ? `median ${rs(c.olx.median)} of ${esc(c.olx.count)} · cap ${esc(c.olx.capPct)}% = ${rs(c.olx.cap)}${c.olx.applied ? ' (applied)' : ''}<br><span class="hint">${it.market && it.market.source === 'library' ? `from the price library (${esc(it.market.scope)})` : 'listings picked by the team for this quote'}</span>` : `no market price yet <span class="hint">(price library needs ${esc(5)}+ used listings of this type)</span>`}</dd>
             <dt>Item credit</dt><dd class="big">${range(c)}</dd>
           </dl>
           ${comps ? `<table style="margin-top:8px;"><thead><tr><th>OLX listing${it.comparablesBy ? ` <span class="hint">picked by ${esc(it.comparablesBy)}</span>` : ''}</th><th class="num">Price</th></tr></thead><tbody>${comps}</tbody></table>` : ''}
@@ -536,6 +538,77 @@
       if (current && current.folderId === olxPicks.folderId) showOlxPicks();
       else openDetail(olxPicks.folderId);
     });
+
+    // ------------------------------------------------------------ price library
+    // OLX pages the team saves with the extension land here and are posted to
+    // the server (this page has the login). The library panel shows the weekly
+    // checklist of searches and the market price per type.
+    let librarySavedAt = 0;
+    let libraryQueue = Promise.resolve();
+
+    window.addEventListener('message', e => {
+      if (e.source !== window || e.origin !== location.origin) return;
+      const m = e.data;
+      if (!m || m.source !== 'furniswap-olx' || m.type !== 'library' || !m.pending || !Array.isArray(m.pending.listings)) return;
+      const pending = m.pending;
+      if (pending.at && pending.at <= librarySavedAt) return; // already saved
+      libraryQueue = libraryQueue.then(() => saveLibrary(pending));
+    });
+
+    async function saveLibrary(pending) {
+      if (pending.at && pending.at <= librarySavedAt) return;
+      notice('Saving OLX listings to the price library…');
+      try {
+        const r = await api('/api/admin/library', { method: 'POST', body: JSON.stringify({ listings: pending.listings, search: pending.search }) });
+        librarySavedAt = pending.at || Date.now();
+        window.postMessage({ source: 'furniswap-admin', type: 'library-done', at: pending.at }, location.origin);
+        notice(`Price library: saved ${r.saved} listings (${r.added} new), sorted ${r.classified} with AI.`);
+        if (!current && $('drawer').classList.contains('open') && $('dTitle').textContent === 'Price library') openLibrary();
+      } catch (err) {
+        notice(`Price library: couldn't save (${err.message}). It will retry when you reload this page.`, true);
+      }
+    }
+
+    const fmtDay = t => t ? new Date(t).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' }) : 'never';
+
+    async function openLibrary() {
+      current = null;
+      openDrawer();
+      $('dTitle').textContent = 'Price library';
+      $('dBody').innerHTML = '<p class="hint">Loading…</p>';
+      let d;
+      try { d = await api('/api/admin/library'); } catch (err) { $('dBody').innerHTML = `<div class="notice err">${esc(err.message)}</div>`; return; }
+      const byType = Object.fromEntries(d.types.map(t => [t.typeKey, t]));
+      const hasExt = document.documentElement.dataset.olxExtension;
+      const checklist = d.searches.map(s => {
+        const t = byType[s.typeKey] || {};
+        return `<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.query)}</a></td>
+          <td class="num">${esc(t.count || 0)}</td>
+          <td${t.stale ? ' style="color:var(--terracotta);font-weight:600;"' : ''}>${esc(fmtDay(t.lastSeen))}</td></tr>`;
+      }).join('');
+      const prices = d.types.map(t => `<tr>
+          <td>${esc(t.name)}</td>
+          <td class="num">${t.median ? rs(t.median) : `<span class="hint">need ${esc(d.minListings)}+</span>`}</td>
+          <td class="num">${esc(t.count)}${t.localCount ? ` <span class="hint">(${esc(t.localCount)} Isb/Rwp)</span>` : ''}</td>
+          <td class="num">${rs(t.catalogue)}</td>
+          <td class="num">${t.median ? `${esc(Math.round(t.median / t.catalogue * 100))}%` : '—'}</td>
+        </tr>`).join('');
+      $('dBody').innerHTML = `
+        <div class="card">
+          <h3>Weekly routine (about 30 minutes)</h3>
+          <p class="hint" style="margin:0 0 8px;">Open each search, scroll down so all results load, then click the FurniSwap extension → <b>Export data</b> → <b>Save to FurniSwap price library</b>. Keep this tab open: it saves automatically. Dates in red are older than 30 days.</p>
+          ${hasExt ? '' : '<div class="notice err">The FurniSwap extension isn\'t active on this page. Install or reload it, then reload this page.</div>'}
+          <table><thead><tr><th>OLX search</th><th class="num">Listings</th><th>Last saved</th></tr></thead><tbody>${checklist}</tbody></table>
+        </div>
+        <div class="card">
+          <h3>Market prices (used, last ${esc(d.windowDays)} days)</h3>
+          <p class="hint" style="margin:0 0 8px;">Median asking price of private used listings (shops, new items and featured ads left out by the AI). Quotes use it to cap credit at 70% of this median once a type has ${esc(d.minListings)}+ listings. The last column compares it to the catalogue's new price.</p>
+          <div style="overflow-x:auto;"><table><thead><tr><th>Type</th><th class="num">OLX median</th><th class="num">Listings</th><th class="num">Catalogue (new)</th><th class="num">Used ÷ new</th></tr></thead><tbody>${prices}</tbody></table></div>
+          <p class="hint" style="margin:8px 0 0;">${esc(d.totals.listings)} listings saved · ${esc(d.totals.used)} private used · last save ${esc(fmtDay(d.totals.lastSaved))}${d.totals.pending ? ` · ${esc(d.totals.pending)} waiting to be sorted (sorted on the next save)` : ''}</p>
+        </div>`;
+    }
+
+    $('libraryBtn').addEventListener('click', openLibrary);
 
     // ------------------------------------------------------------ model comparison
     const shortModel = m => String(m).replace(/^@cf\//, '');

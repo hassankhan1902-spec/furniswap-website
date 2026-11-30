@@ -4,7 +4,8 @@
 //      What the customer told us (type, age, price paid) is taken as fact;
 //      a different type in the photos is flagged, not overridden.
 //   2. The calculator in valuation.js turns that into a credit range per item;
-//      OLX listings the team picked (Chrome extension) set a cap per item.
+//      Market data per item: OLX listings the team picked for this quote, else
+//      the price library (library.js) for that type; either sets the OLX cap.
 //      Team corrections (type/condition/age/material) win over everything.
 //   3. quote.json (version 3, items[] + total) is written to the submission's
 //      Drive folder and the folder's status moves to "priced" (or "failed").
@@ -21,6 +22,7 @@ import {
 import {
   getAccessToken, getFolder, readJsonFile, downloadFile, writeJsonFile, setAppProperties,
 } from './drive.js';
+import { libraryMarket } from './library.js';
 
 // Thinking off: ~15 neurons per quote instead of 50–110, so ~50–60 quotes a day
 // stay well inside the free 10,000 neurons/day. Set AI_MODEL to the plain id
@@ -184,7 +186,7 @@ export function quoteFromAssessment(env, a, comparables = null, source = 'team',
   if (comparables == null) {
     flags.push('market_check_manual');
   } else {
-    flags.push(source === 'search' ? 'market_data_from_search' : 'market_data_from_team');
+    flags.push(source === 'search' ? 'market_data_from_search' : source === 'library' ? 'market_data_from_library' : 'market_data_from_team');
     if (credit.olx.count < 3) flags.push('low_market_data');
     if (credit.olx.applied) flags.push('olx_cap_applied');
   }
@@ -226,6 +228,28 @@ function hintFor(item) {
   return parts.join(' ');
 }
 
+// Market data for one item, best first: OLX listings the team picked for this
+// quote, else the price library's listings for the item's type, else none.
+// Returns { comparables, source, market } or { comparables: null }.
+async function marketFor(env, item, typeKey) {
+  if (item.comparablesSource === 'team' && (item.comparables || []).length) {
+    return { comparables: item.comparables, source: 'team', market: null };
+  }
+  try {
+    const lib = await libraryMarket(env, typeKey);
+    if (lib) {
+      return {
+        comparables: lib.comparables,
+        source: 'library',
+        market: { source: 'library', median: lib.median, count: lib.count, scope: lib.scope, at: new Date().toISOString() },
+      };
+    }
+  } catch (err) {
+    console.error('price library lookup failed:', err && err.message);
+  }
+  return { comparables: null, source: 'team', market: null };
+}
+
 // Prices one item (from scratch). `previous` is the same item in the last
 // quote: team-picked OLX listings and team corrections carry over.
 async function priceItem(env, token, item, model, previous) {
@@ -234,8 +258,10 @@ async function priceItem(env, token, item, model, previous) {
   const keep = previous && previous.comparablesSource === 'team' && (previous.comparables || []).length ? previous : null;
   const corrections = (previous && previous.corrections && previous.corrections.fields) || {};
   const stated = { typeKey: item.typeKey || '', ageKey: item.ageKey || '', paidRs: item.paidRs || null };
-  const result = quoteFromAssessment(env, a, keep ? keep.comparables : null, 'team', { stated, corrections });
+  const m = await marketFor(env, keep || {}, corrections.typeKey || stated.typeKey || a.typeKey);
+  const result = quoteFromAssessment(env, a, m.comparables, m.source, { stated, corrections });
   return {
+    market: m.market,
     n: item.n,
     stated: { ...stated, brand: item.brand || '', details: item.details || '' },
     photoFileIds: item.photos.map(p => p.fileId),
@@ -256,11 +282,13 @@ async function priceItem(env, token, item, model, previous) {
 
 // Re-computes one already-assessed item (no AI call), e.g. after a team
 // correction or new OLX listings. Mutates and returns the item.
-export function recalcItem(env, item) {
-  const result = quoteFromAssessment(env, item.assessment,
-    (item.comparables || []).length ? item.comparables : null, item.comparablesSource || 'team',
-    { stated: item.stated || {}, corrections: (item.corrections && item.corrections.fields) || {} });
+export async function recalcItem(env, item) {
+  const stated = item.stated || {};
+  const corrections = (item.corrections && item.corrections.fields) || {};
+  const m = await marketFor(env, item, corrections.typeKey || stated.typeKey || item.assessment.typeKey);
+  const result = quoteFromAssessment(env, item.assessment, m.comparables, m.source, { stated, corrections });
   Object.assign(item, {
+    market: m.market,
     typeKeyUsed: result.typeKey,
     conditionKeyUsed: result.conditionKey,
     materialKeyUsed: result.materialKey,
@@ -376,7 +404,7 @@ export async function priceSubmission(env, folderId, { force = false } = {}) {
 
 // Workers AI returns either OpenAI-style choices or { response }, and the
 // answer may be an object, a JSON string, or JSON wrapped in a code fence.
-function parseModelJson(result) {
+export function parseModelJson(result) {
   const choice = result && Array.isArray(result.choices) ? result.choices[0] : null;
   let out = result && result.response != null ? result.response : choice && choice.message && choice.message.content;
   if (out && typeof out === 'object') return out;

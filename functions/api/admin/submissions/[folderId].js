@@ -122,7 +122,7 @@ export async function onRequestPost({ request, env, params, data }) {
       }
       item.corrections = Object.keys(fields).length ? { fields, by: stamp.by, at: stamp.at } : undefined;
     }
-    recalcItem(env, item);
+    await recalcItem(env, item);
     const props = summarizeQuote(quote);
     await writeJsonFile(token, folder.id, 'quote.json', quote);
     await setAppProperties(token, folder.id, { status: 'priced', error: '', ...props });

@@ -138,6 +138,7 @@ async function startExport() {
     if (isOlx) {
       const [olx] = await chrome.scripting.executeScript({ target, func: readListings });
       const rows = (olx && olx.result) || [];
+      showLibrarySave(rows);
       if (rows.length) {
         scan.blocks.unshift({
           kind: 'OLX listings',
@@ -239,6 +240,28 @@ $('exCopy').addEventListener('click', async () => {
     flash($('exCopy'), 'Copy failed');
   }
 });
+
+// ------------------------------------------------------------ price library
+// Hands the listings on this OLX page to the FurniSwap admin tab, which saves
+// them (it has the team member's login). Nothing is sent anywhere else.
+function showLibrarySave(rows) {
+  $('libBox').hidden = false;
+  if (!rows.length) {
+    $('libMsg').textContent = 'No listings with prices on this page yet. Wait for it to load or scroll down, then open this again.';
+    $('libSave').disabled = true;
+    return;
+  }
+  const plain = rows.filter(r => !r.featured).length;
+  $('libMsg').textContent = `${rows.length} listings on this page (${rows.length - plain} featured ads, usually shops, are saved but not counted). Scroll down first to load more.`;
+  $('libSave').addEventListener('click', async () => {
+    $('libSave').disabled = true;
+    await chrome.storage.local.set({
+      libraryPending: { listings: rows, search: activeTab.url, at: Date.now() },
+    });
+    $('libSave').textContent = 'Sent';
+    $('libMsg').textContent = 'Sent. The furniswap.pk/admin tab saves it within a few seconds (open it if it isn\'t open). You can go to the next search.';
+  });
+}
 
 // ------------------------------------------------------------ start
 (async function () {
