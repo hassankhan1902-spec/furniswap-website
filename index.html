@@ -5289,7 +5289,6 @@
       <ul class="nav-menu" id="navMenu">
         <li><a href="#how" class="nav-link" data-i18n="nav_how">How It Works</a></li>
         <li><a href="#catalogue" class="nav-link" data-i18n="nav_catalogue">Collection</a></li>
-        <li><a href="#calculator" class="nav-link" data-i18n="nav_calculator">Swap Calculator</a></li>
         <li><a href="#why-us" class="nav-link" data-i18n="nav_why">Why FurniSwap</a></li>
         <li><a href="#reviews" class="nav-link" data-i18n="nav_reviews">Customer Stories</a></li>
         <li><a href="#faq" class="nav-link" data-i18n="nav_faq">FAQs</a></li>
@@ -5344,7 +5343,6 @@
         <a href="#how" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_how">How It Works</a>
         <a href="#photo-quote" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_photo_quote">Photo Quote</a>
         <a href="#catalogue" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_catalogue">Furniture Collection</a>
-        <a href="#calculator" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_calculator">Swap Calculator</a>
         <a href="#why-us" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_why">Why FurniSwap</a>
         <a href="#reviews" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_reviews">Customer Stories</a>
         <a href="#faq" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_faq">FAQs</a>
@@ -5605,144 +5603,6 @@
         <button class="btn-primary" onclick="launchWhatsAppCustomDesign()" style="white-space:nowrap; flex-shrink:0;">
           <span data-i18n="freedom_cta">Consult Our Workshop &rarr;</span>
         </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- -------------------------------------------------------------
-       SECTION: UNIFIED INTERACTIVE SWAP CALCULATOR
-       ------------------------------------------------------------- -->
-  <section class="section-py calculator-section" id="calculator" aria-label="Interactive Furniture Swap Calculator">
-    <div class="container">
-      <div class="section-header">
-        <span class="section-tag" data-i18n="calc_tag">Swap Calculator</span>
-        <h2 class="section-title"><span data-i18n="calc_title_1">Calculate your net </span><em data-i18n="calc_title_em">amount payable</em></h2>
-        <p class="section-desc" data-i18n="calc_desc">
-          Select your new furniture, deduct your old furniture's swap credit, and see your exact net balance with free pickup and delivery.
-        </p>
-      </div>
-
-      <div class="calc-layout-grid">
-        <!-- LEFT: Inputs -->
-        <div class="calc-card">
-          <!-- Step 1: Select New Furniture -->
-          <div class="form-group" style="margin-bottom:24px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label class="form-label" style="margin-bottom:0;" for="calcNewItemSelect">
-                <span data-i18n="calc_step1_label">1. Select New Furniture</span>
-              </label>
-              <button type="button" class="btn-secondary" onclick="openCustomizerForCurrentCalc()" style="padding:4px 10px; font-size:11.5px; border-radius:4px;">
-                <span data-i18n="calc_btn_customize">&#9881; Customize Piece</span>
-              </button>
-            </div>
-
-            <select class="form-control" id="calcNewItemSelect" onchange="handleCalcItemSelect(this.value)">
-              <!-- Populated dynamically via JS -->
-            </select>
-
-            <!-- Preview Banner of Selected New Furniture -->
-            <div class="calc-item-preview-banner" id="calcItemPreviewBanner">
-              <img src="resources/photo-sofa.png" alt="Selected Item" class="calc-preview-thumb" id="calcPreviewThumb">
-              <div class="calc-preview-details">
-                <div class="calc-preview-title" id="calcPreviewTitle">Classic 3+2 Sofa Suite</div>
-                <div class="calc-preview-sub" id="calcPreviewSub">Solid Wood Frame &bull; Premium Textured Linen</div>
-                <div class="calc-preview-price" id="calcPreviewPrice">Rs. 60,000 (Base Price)</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 2: Old Furniture Swap Credit -->
-          <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label class="form-label" style="margin-bottom:0;" for="calcCreditInput">
-                <span data-i18n="calc_step2_label">2. Old Furniture Swap Credit (PKR)</span>
-              </label>
-              <button type="button" onclick="openAssessmentModal()" style="background:none; border:none; color:var(--terracotta); font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">
-                <span>📸 Upload Photos for Exact Price</span>
-              </button>
-            </div>
-
-            <div style="display:flex; gap:10px; align-items:center;">
-              <input type="number" class="form-control" id="calcCreditInput" value="35000" min="0" max="250000" step="1000" oninput="handleCreditInput(this.value)" style="font-size:16px; font-weight:700; color:var(--sage);">
-              <span style="font-size:13px; color:var(--charcoal-muted); white-space:nowrap;">PKR</span>
-            </div>
-
-            <!-- Credit Slider -->
-            <div class="calc-slider-wrap">
-              <input type="range" class="calc-range-slider" id="calcCreditSlider" min="5000" max="150000" step="2500" value="35000" oninput="handleCreditSlider(this.value)">
-              <div class="calc-slider-labels">
-                <span>Rs. 5,000</span>
-                <span>Rs. 75,000</span>
-                <span>Rs. 150,000+</span>
-              </div>
-            </div>
-
-            <div style="font-size:12.5px; color:var(--charcoal-muted); margin-top:8px;">
-              <span>Not sure of your furniture's value?</span>
-              <a href="javascript:void(0)" onclick="openAssessmentModal()" style="color:var(--terracotta); font-weight:600; text-decoration:none;"> Send photos on WhatsApp for a free check &rarr;</a>
-            </div>
-          </div>
-        </div>
-
-        <!-- RIGHT: Live Payable Receipt Card -->
-        <div class="calc-receipt-box" id="calcReceiptBox">
-          <div class="receipt-header">
-            <div class="receipt-tag" data-i18n="receipt_tag">Live Net Payable Breakdown</div>
-            <h3 class="receipt-title" data-i18n="receipt_title">FurniSwap Trade-In Receipt</h3>
-          </div>
-
-          <!-- Breakdown Rows -->
-          <div class="receipt-row">
-            <span data-i18n="receipt_new_label">New Custom Furniture:</span>
-            <span class="val-breakdown-val" id="receiptNewPrice">Rs. 60,000</span>
-          </div>
-
-          <div class="receipt-row sub">
-            <span id="receiptCustomSpecsLabel">Solid Acacia &bull; Linen &bull; Standard Dimensions</span>
-            <span style="color:var(--charcoal-muted); font-size:11px;" data-i18n="receipt_specs_inc">Included</span>
-          </div>
-
-          <div class="receipt-row">
-            <span data-i18n="receipt_credit_label">Less: Old Furniture Swap Credit:</span>
-            <span class="receipt-credit-val" id="receiptCreditVal">&minus; Rs. 35,000</span>
-          </div>
-
-          <div class="receipt-row">
-            <span data-i18n="receipt_pickup_label">Old Furniture Pickup (Islamabad/Rwp):</span>
-            <span class="val-breakdown-val" style="color:var(--sage);" data-i18n="receipt_free">FREE (Rs. 0)</span>
-          </div>
-
-          <div class="receipt-row">
-            <span data-i18n="receipt_delivery_label">White-Glove Delivery &amp; Setup:</span>
-            <span class="val-breakdown-val" style="color:var(--sage);" data-i18n="receipt_free">FREE (Rs. 0)</span>
-          </div>
-
-          <!-- Total Net Payable -->
-          <div class="receipt-total-row">
-            <div class="receipt-total-label" data-i18n="receipt_net_label">Net Amount Payable:</div>
-            <div class="receipt-total-amount" id="receiptNetAmount">Rs. 25,000</div>
-          </div>
-
-          <!-- Savings Badge -->
-          <div>
-            <div class="savings-pill" id="receiptSavingsBadge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>You save Rs. 35,000 (58% Total Savings)</span>
-            </div>
-          </div>
-
-          <div style="font-size:11.5px; color:var(--charcoal-muted); margin-bottom:18px; line-height:1.5;" data-i18n="receipt_note">
-            * Final swap credit is confirmed upon inspection with zero hidden charges.
-          </div>
-
-          <!-- Action Button -->
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <button class="btn-primary" onclick="sendSwapQuoteWhatsApp()" style="width:100%; justify-content:center;">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-              <span data-i18n="receipt_btn_wa">Book This Swap on WhatsApp &rarr;</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -6036,7 +5896,6 @@
             <li><a href="#how" data-i18n="nav_how">How It Works</a></li>
             <li><a href="#valuation" data-i18n="nav_valuation">Upload &amp; Value</a></li>
             <li><a href="#catalogue" data-i18n="nav_catalogue">Furniture Collection</a></li>
-            <li><a href="#calculator" data-i18n="nav_calculator">Swap Calculator</a></li>
             <li><a href="javascript:void(0)" onclick="openCustomerPortal()" data-i18n="nav_account">Customer Dashboard</a></li>
             <li><a href="#why-us" data-i18n="nav_why">Why FurniSwap</a></li>
             <li><a href="#faq" data-i18n="nav_faq">Questions &amp; Answers</a></li>
@@ -6209,10 +6068,7 @@
 
           <!-- Actions -->
           <div style="display:flex; gap:10px; margin-top:24px; flex-wrap:wrap;">
-            <button class="btn-primary" onclick="applyCustomPieceToCalculator()" style="flex:1; justify-content:center;">
-              <span data-i18n="cust_btn_apply">Select for Swap Calculator &rarr;</span>
-            </button>
-            <button class="btn-secondary" onclick="sendCustomPieceWhatsApp()" style="justify-content:center;">
+            <button class="btn-primary" onclick="sendCustomPieceWhatsApp()" style="flex:1; justify-content:center;">
               <span data-i18n="cust_btn_wa">Enquire on WhatsApp</span>
             </button>
           </div>
@@ -6306,9 +6162,6 @@
         <button class="portal-tab-btn active" id="dashTabBtnSubmissions" onclick="switchDashTab('submissions')">
           <span data-i18n="dash_tab_sub">My Furniture Submissions</span> (<span id="dashSubCount">0</span>)
         </button>
-        <button class="portal-tab-btn" id="dashTabBtnQuotes" onclick="switchDashTab('quotes')">
-          <span data-i18n="dash_tab_quotes">Saved Swap Quotes</span> (<span id="dashQuoteCount">0</span>)
-        </button>
         <button class="portal-tab-btn" id="dashTabBtnTracker" onclick="switchDashTab('tracker')">
           <span data-i18n="dash_tab_track">Request Tracking</span>
         </button>
@@ -6325,14 +6178,6 @@
             </button>
           </div>
           <div class="submissions-grid" id="customerSubmissionsList">
-            <!-- Rendered dynamically -->
-          </div>
-        </div>
-
-        <!-- TAB 2: Saved Quotes -->
-        <div id="dashTabQuotes" style="display:none;">
-          <div style="font-weight:700; color:var(--charcoal); font-size:15px; margin-bottom:16px;" data-i18n="dash_quotes_heading">Saved Trade-In Calculations</div>
-          <div id="customerQuotesList">
             <!-- Rendered dynamically -->
           </div>
         </div>
@@ -8450,8 +8295,6 @@ let selectedOldPhotos = [];
 let currentValCondition = 'good';
 let currentValuationResult = null;
 
-let selectedCalcItem = null;
-let currentCalcCredit = 35000;
 
 let customizerState = {
   itemId: 1,
@@ -8628,17 +8471,6 @@ function handleValuationSubmit(e) {
   }
 }
 
-function applyValuationToCalculator() {
-  if (!currentValuationResult) recalculateLiveValuation();
-  const credit = currentValuationResult.avgCredit;
-  setCalcCredit(credit);
-
-  const calcSection = document.getElementById('calculator');
-  if (calcSection) {
-    calcSection.scrollIntoView({ behavior: 'smooth' });
-  }
-}
-
 function sendValuationWhatsApp() {
   if (!currentValuationResult) recalculateLiveValuation();
   const res = currentValuationResult;
@@ -8803,23 +8635,6 @@ function recalculateCustomPrice() {
   }
 }
 
-function applyCustomPieceToCalculator() {
-  const item = customizerState.item || CATALOGUE_ITEMS[0];
-  const customItem = {
-    ...item,
-    customPrice: customizerState.calculatedPrice,
-    customSpecs: `${customizerState.wood} wood • ${customizerState.fabric} fabric • ${customizerState.dim} dimensions`
-  };
-
-  selectedCalcItem = customItem;
-  updateCalcPreviewBanner(customItem);
-  updateCalcReceipt();
-
-  closeCustomizerModal();
-  const calcSec = document.getElementById('calculator');
-  if (calcSec) calcSec.scrollIntoView({ behavior: 'smooth' });
-}
-
 function sendCustomPieceWhatsApp() {
   const item = customizerState.item || CATALOGUE_ITEMS[0];
   const isUr = currentLang === 'ur';
@@ -8845,159 +8660,6 @@ Please let me know the workshop crafting timeline and booking process!`;
   }
 
   window.open(`https://wa.me/923181955181?text=${encodeURIComponent(msg)}`, '_blank');
-}
-
-// 6. SWAP CALCULATOR CONTROLLER
-function initSwapCalculator() {
-  const select = document.getElementById('calcNewItemSelect');
-  if (!select) return;
-
-  select.innerHTML = CATALOGUE_ITEMS.map(item => `
-    <option value="${item.id}">${item.name} &mdash; Rs. ${(item.priceMin/1000).toFixed(0)}K (Min)</option>
-  `).join('');
-
-  if (CATALOGUE_ITEMS.length) {
-    selectedCalcItem = CATALOGUE_ITEMS[0];
-    updateCalcPreviewBanner(selectedCalcItem);
-    updateCalcReceipt();
-  }
-}
-
-function handleCalcItemSelect(itemId) {
-  const item = CATALOGUE_ITEMS.find(x => x.id === parseInt(itemId)) || CATALOGUE_ITEMS[0];
-  selectedCalcItem = item;
-  updateCalcPreviewBanner(item);
-  updateCalcReceipt();
-}
-
-function updateCalcPreviewBanner(item) {
-  const thumb = document.getElementById('calcPreviewThumb');
-  const title = document.getElementById('calcPreviewTitle');
-  const sub = document.getElementById('calcPreviewSub');
-  const price = document.getElementById('calcPreviewPrice');
-
-  if (thumb) thumb.src = item.image || 'resources/photo-sofa.png';
-  if (title) title.textContent = item.name;
-  if (sub) sub.textContent = item.customSpecs || (item.desc ? item.desc.slice(0, 50) + '...' : 'Solid Wood Frame • Tailored Fit');
-  if (price) {
-    const p = item.customPrice || item.priceMin || 60000;
-    price.textContent = 'Rs. ' + p.toLocaleString('en-PK') + (item.customPrice ? ' (Customized Price)' : ' (Base Price)');
-  }
-}
-
-function setCalcCredit(val) {
-  currentCalcCredit = Math.max(0, parseInt(val) || 0);
-  const input = document.getElementById('calcCreditInput');
-  const slider = document.getElementById('calcCreditSlider');
-
-  if (input) input.value = currentCalcCredit;
-  if (slider) slider.value = Math.min(slider.max, Math.max(slider.min, currentCalcCredit));
-  updateCalcReceipt();
-}
-
-function handleCreditInput(val) {
-  setCalcCredit(val);
-}
-
-function handleCreditSlider(val) {
-  setCalcCredit(val);
-}
-
-function loadCreditFromValuation() {
-  if (currentValuationResult && currentValuationResult.avgCredit) {
-    setCalcCredit(currentValuationResult.avgCredit);
-  } else {
-    const valSec = document.getElementById('valuation');
-    if (valSec) valSec.scrollIntoView({ behavior: 'smooth' });
-  }
-}
-
-function openCustomizerForCurrentCalc() {
-  if (selectedCalcItem) {
-    openCustomizerModal(selectedCalcItem.id);
-  } else {
-    openCustomizerModal(1);
-  }
-}
-
-function updateCalcReceipt() {
-  const item = selectedCalcItem || CATALOGUE_ITEMS[0];
-  const itemPrice = item.customPrice || item.priceMin || 60000;
-  const credit = currentCalcCredit;
-  const netPayable = Math.max(0, itemPrice - credit);
-  const savings = Math.min(itemPrice, credit);
-  const percentSaved = itemPrice > 0 ? Math.round((savings / itemPrice) * 100) : 0;
-
-  const newPriceEl = document.getElementById('receiptNewPrice');
-  const specsEl = document.getElementById('receiptCustomSpecsLabel');
-  const creditEl = document.getElementById('receiptCreditVal');
-  const netEl = document.getElementById('receiptNetAmount');
-  const savingsEl = document.getElementById('receiptSavingsBadge');
-
-  if (newPriceEl) newPriceEl.textContent = 'Rs. ' + itemPrice.toLocaleString('en-PK');
-  if (specsEl) specsEl.textContent = item.customSpecs || 'Solid Wood Acacia • Seasoned Construction';
-  if (creditEl) creditEl.textContent = '− Rs. ' + credit.toLocaleString('en-PK');
-  if (netEl) netEl.textContent = 'Rs. ' + netPayable.toLocaleString('en-PK');
-  if (savingsEl) {
-    savingsEl.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-      <span>You save Rs. ${savings.toLocaleString('en-PK')} (${percentSaved}% OFF)</span>
-    `;
-  }
-}
-
-function sendSwapQuoteWhatsApp() {
-  const item = selectedCalcItem || CATALOGUE_ITEMS[0];
-  const itemPrice = item.customPrice || item.priceMin || 60000;
-  const credit = currentCalcCredit;
-  const net = Math.max(0, itemPrice - credit);
-
-  const isUr = currentLang === 'ur';
-  let msg = '';
-  if (isUr) {
-    msg = `السلام علیکم فرنی سواپ! میں نے سوئیپ کیلکولیٹر استعمال کیا ہے:
-• نیا کسٹم فرنیچر: ${item.name} (Rs. ${itemPrice.toLocaleString()})
-• پرانے فرنیچر کا کریڈٹ: -Rs. ${credit.toLocaleString()}
-• خالص قابلِ ادائیگی رقم: Rs. ${net.toLocaleString()}
-• مفت ہوم پک اپ و ڈیلیوری (0 روپے)
-براہِ کرم بتائیں کہ ہم اس ایکسچینج کو کس دن فائنل کر سکتے ہیں؟`;
-  } else {
-    msg = `Hi FurniSwap! I used your Swap Calculator on the website:
-• Selected New Furniture: ${item.name} (Rs. ${itemPrice.toLocaleString()})
-• Old Furniture Trade-In Credit: -Rs. ${credit.toLocaleString()}
-• Net Estimated Payable: Rs. ${net.toLocaleString()}
-• Coordinated 1-Trip Pickup & Delivery (Rs. 0)
-Please let me know when we can finalize this swap!`;
-  }
-
-  window.open(`https://wa.me/923181955181?text=${encodeURIComponent(msg)}`, '_blank');
-}
-
-async function saveSwapQuoteToAccount() {
-  const item = selectedCalcItem || CATALOGUE_ITEMS[0];
-  const itemPrice = item.customPrice || item.priceMin || 60000;
-  const credit = currentCalcCredit;
-  const net = Math.max(0, itemPrice - credit);
-
-  const quote = {
-    id: 'FS-QUOTE-' + Date.now().toString(36).toUpperCase(),
-    newItemName: item.name,
-    newItemPrice: itemPrice,
-    oldCredit: credit,
-    netPayable: net,
-    customSpecs: item.customSpecs || 'Standard Solid Wood',
-    customerPhone: currentAuthUser ? currentAuthUser.phone : null,
-    createdAt: new Date().toISOString()
-  };
-
-  await FurniDB.save('quotes', quote);
-  alert(currentLang === 'ur' ? 'سوئیپ کوٹیشن آپ کے اکاؤنٹ میں محفوظ ہو گئی ہے!' : 'Swap calculation quote saved to your account!');
-
-  if (currentAuthUser) {
-    openCustomerPortal('quotes');
-  } else {
-    openAuthModal('register');
-  }
 }
 
 // 7. CUSTOMER AUTHENTICATION & DASHBOARD
@@ -9142,7 +8804,6 @@ async function openCustomerPortal(tab = 'submissions') {
   document.body.style.overflow = 'hidden';
 
   await renderCustomerSubmissions();
-  await renderCustomerQuotes();
 }
 
 function closeCustomerDashboard() {
@@ -9239,9 +8900,6 @@ async function renderCustomerSubmissions() {
           <button class="btn-secondary" style="font-size:11.5px; padding:6px 12px; white-space:nowrap;" onclick="chatOnWhatsAppAboutItem('${item.id}', '${item.furnitureType}')">
             <span>WhatsApp FurniSwap</span>
           </button>
-          <button class="btn-primary" style="font-size:11.5px; padding:6px 12px; white-space:nowrap;" onclick="closeCustomerDashboard(); setCalcCredit(${item.approvedCredit || item.estimatedCreditAvg || 30000}); window.location.hash='calculator';">
-            <span>Calculate Swap &rarr;</span>
-          </button>
         </div>
       </div>
     `;
@@ -9254,40 +8912,6 @@ function chatOnWhatsAppAboutItem(id, name) {
     ? `السلام علیکم فرنی سواپ! میں اپنی فرنیچر ریکویسٹ (${id} - ${name}) کے بارے میں معلوم کرنا چاہتا ہوں۔`
     : `Hi FurniSwap! I am inquiring about my furniture submission (${id} - ${name}). Please share the status!`;
   window.open(`https://wa.me/923181955181?text=${encodeURIComponent(msg)}`, '_blank');
-}
-
-async function renderCustomerQuotes() {
-  const listEl = document.getElementById('customerQuotesList');
-  const countEl = document.getElementById('dashQuoteCount');
-  if (!listEl) return;
-
-  const quotes = await FurniDB.getAll('quotes');
-  if (countEl) countEl.textContent = quotes.length;
-
-  if (!quotes.length) {
-    listEl.innerHTML = `
-      <div style="background:#FFFFFF; border:1px dashed var(--beige-border); border-radius:var(--radius-md); padding:36px; text-align:center;">
-        <p style="color:var(--charcoal-muted); font-size:14px; margin-bottom:12px;">No saved quotes found.</p>
-        <button class="btn-secondary" onclick="closeCustomerDashboard(); window.location.hash='calculator';">Open Swap Calculator</button>
-      </div>
-    `;
-    return;
-  }
-
-  listEl.innerHTML = quotes.map(q => `
-    <div style="background:#FFFFFF; border:1.5px solid var(--beige-border); border-radius:var(--radius-md); padding:18px 20px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-      <div>
-        <div style="font-size:11px; color:var(--charcoal-muted); font-family:monospace;">${q.id} &bull; ${new Date(q.createdAt).toLocaleDateString()}</div>
-        <div style="font-family:var(--font-heading); font-size:18px; font-weight:700; color:var(--charcoal); margin:2px 0;">${q.newItemName}</div>
-        <div style="font-size:12.5px; color:var(--charcoal-muted);">New: Rs. ${q.newItemPrice.toLocaleString()} | Old Credit: <span style="color:var(--sage); font-weight:700;">-Rs. ${q.oldCredit.toLocaleString()}</span></div>
-      </div>
-      <div style="text-align:right;">
-        <div style="font-size:11px; text-transform:uppercase; color:var(--charcoal-muted);">Net Payable</div>
-        <div style="font-family:var(--font-heading); font-size:22px; font-weight:700; color:var(--terracotta);">Rs. ${q.netPayable.toLocaleString()}</div>
-        <button class="btn-primary" style="font-size:11px; padding:4px 10px; margin-top:6px;" onclick="window.open('https://wa.me/923181955181?text=' + encodeURIComponent('Hi FurniSwap! I am ready to order my saved quote: ${q.newItemName} for net Rs. ${q.netPayable}'), '_blank')">Order on WhatsApp</button>
-      </div>
-    </div>
-  `).join('');
 }
 
 // 8. ADMIN DASHBOARD & STORE MANAGER CONTROLLER
@@ -9611,7 +9235,6 @@ async function handleAdminAddNewCatalogueItem(e) {
   await FurniDB.save('custom_catalogue', newItem);
 
   renderCatalogueGrid();
-  initSwapCalculator();
   renderAdminCatalogue();
   toggleAdminNewItemForm();
   alert(`"${name}" has been added to the live FurniSwap catalogue!`);
@@ -9720,7 +9343,6 @@ function closeLightboxModal() {
       FurniDB.init().then(() => {
         checkStoredAuth();
         recalculateLiveValuation();
-        initSwapCalculator();
       });
 
       // Pause swap chain auto-play while reading or hovering over the board
