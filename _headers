@@ -1,0 +1,17 @@
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+/furniswap-website
+  X-Robots-Tag: noindex
+/furniswap-website.html
+  X-Robots-Tag: noindex
+/docs/*
+  X-Robots-Tag: noindex, nofollow
+/extension/*
+  X-Robots-Tag: noindex, nofollow
+/index.html.*
+  X-Robots-Tag: noindex, nofollow
+
+/resources/*
+  Cache-Control: public, max-age=604800

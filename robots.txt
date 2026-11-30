@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /extension/
+Disallow: /docs/
+Disallow: /*.bak
+Disallow: /*.backup
+
+Sitemap: https://furniswap.pk/sitemap.xml
