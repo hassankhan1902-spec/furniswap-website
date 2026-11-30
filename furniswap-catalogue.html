@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Furniture Catalogue — FurniSwap</title>
-<meta name="description" content="Browse FurniSwap's complete furniture catalogue. Sofa sets, beds, dining tables and wardrobes across Economy, Standard and Premium tiers.">
+<title>FurniSwap Catalogue: 36 custom designs</title>
+<meta name="description" content="Browse FurniSwap's catalogue of 36 custom designs: sofas, L-shape sofas, dining sets and beds, all made to order in Islamabad &amp; Rawalpindi. Price on request.">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -61,9 +61,10 @@ nav.scrolled{background:rgba(245,239,230,0.92);backdrop-filter:blur(12px);paddin
 
 .cat-card{background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden;transition:transform 0.25s ease,box-shadow 0.25s ease;animation:fadeUp 0.4s ease both;}
 .cat-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(28,20,16,0.1);}
-.tier-eco{background:rgba(74,103,65,0.1);color:var(--sage);}
-.tier-std{background:rgba(196,92,42,0.1);color:var(--terra);}
-.tier-prm{background:rgba(200,146,42,0.12);color:#B8860B;}
+.cat-photo{height:180px;background:var(--cream-dark);overflow:hidden;}
+.cat-photo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform 0.45s ease;}
+.cat-card:hover .cat-photo img{transform:scale(1.04);}
+.cat-badge{font-size:10px;padding:3px 10px;border-radius:12px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;background:rgba(196,92,42,0.1);color:var(--terra);}
 
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
 
@@ -90,8 +91,8 @@ footer{background:var(--ink);padding:48px;}
   .cat-wrap{padding:40px 20px;}
   footer{padding:32px 20px;}
   .footer-inner{flex-direction:column;align-items:flex-start;gap:16px;}
-  #roomFilters,#tierFilters{overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-  #roomFilters::-webkit-scrollbar,#tierFilters::-webkit-scrollbar{display:none;}
+  #collectionFilters{overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  #collectionFilters::-webkit-scrollbar{display:none;}
   .cat-filter{flex-shrink:0;}
 }
 </style>
@@ -132,8 +133,12 @@ footer{background:var(--ink);padding:48px;}
 <div class="page-hero">
   <div class="page-hero-inner">
     <div class="page-breadcrumb"><a href="furniswap-website.html">Home</a> · Furniture Catalogue</div>
-    <h1>Browse what's inside<br>every <em>package</em></h1>
-    <p>All furniture included in our packages, shown individually with price ranges. Full packages are significantly cheaper than buying pieces separately.</p>
+    <h1>The Collection:<br><em>36 custom designs</em></h1>
+    <p>Sofas, L-shape sofas, dining sets and beds, all made to order. Send us the design number on WhatsApp for a quote including your swap credit.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;">
+      <a href="catalogue/FurniSwap-Lookbook.pdf" target="_blank" rel="noopener" style="background:var(--terra);color:#fff;padding:12px 24px;border-radius:2px;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;">View PDF catalogue →</a>
+      <a href="catalogue/FurniSwap-Lookbook.pdf" download="FurniSwap-Catalogue-2026-27.pdf" style="background:#fff;color:var(--ink);border:1.5px solid var(--border);padding:12px 24px;border-radius:2px;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;">Download PDF (7 MB)</a>
+    </div>
   </div>
 </div>
 
@@ -141,24 +146,12 @@ footer{background:var(--ink);padding:48px;}
 
   <!-- FILTERS -->
   <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:36px;">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <span style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:500;min-width:64px;">Room</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="roomFilters">
-        <button class="cat-filter active" onclick="applyFilter('room','all',this)">All Rooms</button>
-        <button class="cat-filter" onclick="applyFilter('room','living',this)">🛋️ Living Room</button>
-        <button class="cat-filter" onclick="applyFilter('room','bedroom',this)">🛏️ Bedroom</button>
-        <button class="cat-filter" onclick="applyFilter('room','dining',this)">🍽️ Dining</button>
-        <button class="cat-filter" onclick="applyFilter('room','storage',this)">🚪 Storage</button>
-      </div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <span style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:500;min-width:64px;">Tier</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="tierFilters">
-        <button class="cat-filter active" onclick="applyFilter('tier','all',this)">All Tiers</button>
-        <button class="cat-filter" onclick="applyFilter('tier','economy',this)">Economy</button>
-        <button class="cat-filter" onclick="applyFilter('tier','standard',this)">Standard</button>
-        <button class="cat-filter" onclick="applyFilter('tier','premium',this)">Premium</button>
-      </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;" id="collectionFilters">
+      <button class="cat-filter active" onclick="applyFilter('all',this)">All Designs</button>
+      <button class="cat-filter" onclick="applyFilter('sofa',this)">Sofas</button>
+      <button class="cat-filter" onclick="applyFilter('lshape',this)">L-Shape Sofas</button>
+      <button class="cat-filter" onclick="applyFilter('dining',this)">Dining</button>
+      <button class="cat-filter" onclick="applyFilter('bed',this)">Beds</button>
     </div>
   </div>
 
@@ -173,10 +166,10 @@ footer{background:var(--ink);padding:48px;}
 
   <div style="background:var(--ink);border-radius:4px;padding:28px 32px;margin-top:48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
     <div>
-      <div style="font-size:15px;font-weight:500;color:#fff;margin-bottom:4px;">Want everything as a complete package?</div>
-      <div style="font-size:13px;color:rgba(255,255,255,0.4);">Full apartment & house packages are significantly cheaper than individual pieces.</div>
+      <div style="font-size:15px;font-weight:500;color:#fff;margin-bottom:4px;">Have your own design or a Pinterest picture?</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.55);">We can make that too, in your size, wood and fabric. Send it to us with a photo of your old furniture.</div>
     </div>
-    <a href="furniswap-website.html#packages" style="background:var(--terra);color:#fff;padding:12px 24px;border-radius:2px;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;">View Packages →</a>
+    <a href="https://wa.me/923181955181?text=Hi%20FurniSwap!%20I%20have%20my%20own%20furniture%20design%20I'd%20like%20you%20to%20make.%20I'll%20send%20a%20picture." target="_blank" rel="noopener" style="background:var(--terra);color:#fff;padding:12px 24px;border-radius:2px;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;">Chat on WhatsApp →</a>
   </div>
 </div>
 
@@ -215,79 +208,111 @@ function closeMobileMenu() {
   document.body.style.overflow = '';
 }
 
-const catalogueItems = [
-  {id:1,name:'Classic 3+2 Sofa Set',room:'living',roomLabel:'Living Room',tier:'economy',desc:'Durable fabric, foam cushions, available in 6 colors.',priceMin:45000,priceMax:75000,sizes:'3+2 Seater',icon:'sofa'},
-  {id:2,name:'Premium 3+2+1 Sofa Set',room:'living',roomLabel:'Living Room',tier:'standard',desc:'High-density foam, premium upholstery, wooden frame.',priceMin:85000,priceMax:130000,sizes:'3+2+1 Seater',icon:'sofa'},
-  {id:3,name:'Designer L-Shape Sofa',room:'living',roomLabel:'Living Room',tier:'premium',desc:'Italian-inspired design, deep-seat comfort, velvet or leather finish.',priceMin:180000,priceMax:280000,sizes:'7 Seater L-Shape',icon:'sofa'},
-  {id:4,name:'Bed Frame',room:'bedroom',roomLabel:'Bedroom',tier:'economy',desc:'Solid wood frame, sturdy and long-lasting. Single or double sizes.',priceMin:28000,priceMax:45000,sizes:'Single / Double',icon:'bed'},
-  {id:5,name:'King Bed',room:'bedroom',roomLabel:'Bedroom',tier:'standard',desc:'Upholstered headboard, premium finish, side storage drawers.',priceMin:65000,priceMax:100000,sizes:'King / Queen',icon:'bed'},
-  {id:6,name:'Designer Bed Suite',room:'bedroom',roomLabel:'Bedroom',tier:'premium',desc:'Custom headboard, luxury finish, matching side tables included.',priceMin:140000,priceMax:220000,sizes:'King Size',icon:'bed'},
-  {id:7,name:'Dining Table + 4 Chairs',room:'dining',roomLabel:'Dining Room',tier:'economy',desc:'Solid wood top, comfortable chairs, easy to clean.',priceMin:30000,priceMax:50000,sizes:'4 Seater',icon:'dining'},
-  {id:8,name:'Dining Table + 6 Chairs',room:'dining',roomLabel:'Dining Room',tier:'standard',desc:'Extendable table top, padded chairs, premium wood finish.',priceMin:60000,priceMax:90000,sizes:'6 Seater',icon:'dining'},
-  {id:9,name:'Designer Dining Set',room:'dining',roomLabel:'Dining Room',tier:'premium',desc:'Marble-top or glass table, upholstered chairs.',priceMin:110000,priceMax:180000,sizes:'8 Seater',icon:'dining'},
-  {id:10,name:'2-Door Wardrobe',room:'storage',roomLabel:'Storage',tier:'economy',desc:'Hanging rail, two shelves, mirror option available.',priceMin:22000,priceMax:38000,sizes:'2 Door',icon:'wardrobe'},
-  {id:11,name:'3-Door Wardrobe',room:'storage',roomLabel:'Storage',tier:'standard',desc:'Full-length mirror, multiple compartments, soft-close doors.',priceMin:42000,priceMax:68000,sizes:'3 Door',icon:'wardrobe'},
-  {id:12,name:'Walk-in Wardrobe Unit',room:'storage',roomLabel:'Storage',tier:'premium',desc:'Modular system, LED lighting, custom compartments.',priceMin:90000,priceMax:150000,sizes:'Walk-in',icon:'wardrobe'},
-];
-
-function svgIcon(type,tier){
-  const c={economy:{main:'#3D8B7A',dark:'#2A6B5A',light:'#7DC4B8',bg:'rgba(61,139,122,0.08)',leg:'#1A4B3A'},standard:{main:'#C8721A',dark:'#A05010',light:'#E8A060',bg:'rgba(200,114,26,0.08)',leg:'#804010'},premium:{main:'#B8860B',dark:'#8B6508',light:'#D4A843',bg:'rgba(184,134,11,0.08)',leg:'#6B4E08'}}[tier];
-  if(type==='sofa')return`<svg viewBox="0 0 100 56"><rect x="2" y="12" width="96" height="24" rx="5" fill="${c.main}"/><rect x="2" y="12" width="14" height="30" rx="5" fill="${c.dark}"/><rect x="84" y="12" width="14" height="30" rx="5" fill="${c.dark}"/><rect x="16" y="30" width="68" height="12" rx="3" fill="${c.light}"/><line x1="50" y1="14" x2="50" y2="29" stroke="${c.dark}" stroke-width="2" opacity="0.4" stroke-linecap="round"/><rect x="14" y="42" width="10" height="8" rx="2" fill="${c.leg}"/><rect x="76" y="42" width="10" height="8" rx="2" fill="${c.leg}"/></svg>`;
-  if(type==='bed')return`<svg viewBox="0 0 100 62"><rect x="2" y="6" width="96" height="16" rx="5" fill="${c.dark}"/><rect x="2" y="20" width="96" height="30" rx="4" fill="${c.main}"/><rect x="8" y="24" width="36" height="14" rx="4" fill="${c.light}" opacity="0.85"/><rect x="56" y="24" width="36" height="14" rx="4" fill="${c.light}" opacity="0.85"/><rect x="2" y="48" width="96" height="6" rx="2" fill="${c.dark}"/><rect x="6" y="50" width="10" height="8" rx="2" fill="${c.leg}"/><rect x="84" y="50" width="10" height="8" rx="2" fill="${c.leg}"/></svg>`;
-  if(type==='dining')return`<svg viewBox="0 0 100 62"><rect x="0" y="16" width="18" height="22" rx="4" fill="${c.main}"/><rect x="3" y="38" width="12" height="10" rx="2" fill="${c.dark}"/><rect x="82" y="16" width="18" height="22" rx="4" fill="${c.main}"/><rect x="85" y="38" width="12" height="10" rx="2" fill="${c.dark}"/><rect x="16" y="22" width="68" height="10" rx="4" fill="${c.dark}"/><rect x="24" y="32" width="8" height="18" rx="2" fill="${c.main}"/><rect x="68" y="32" width="8" height="18" rx="2" fill="${c.main}"/><rect x="32" y="16" width="16" height="20" rx="4" fill="${c.light}" opacity="0.7"/><rect x="52" y="16" width="16" height="20" rx="4" fill="${c.light}" opacity="0.7"/><rect x="34" y="36" width="12" height="8" rx="2" fill="${c.main}"/><rect x="54" y="36" width="12" height="8" rx="2" fill="${c.main}"/></svg>`;
-  return`<svg viewBox="0 0 80 90"><rect x="2" y="2" width="76" height="80" rx="5" fill="${c.main}"/><rect x="2" y="2" width="76" height="10" rx="5" fill="${c.dark}"/><line x1="40" y1="12" x2="40" y2="82" stroke="${c.dark}" stroke-width="2.5" opacity="0.6"/><rect x="30" y="42" width="6" height="10" rx="3" fill="${c.dark}"/><rect x="44" y="42" width="6" height="10" rx="3" fill="${c.dark}"/><rect x="8" y="18" width="24" height="18" rx="2" fill="${c.light}" opacity="0.25"/><rect x="48" y="18" width="24" height="18" rx="2" fill="${c.light}" opacity="0.25"/><rect x="8" y="82" width="14" height="6" rx="2" fill="${c.leg}"/><rect x="58" y="82" width="14" height="6" rx="2" fill="${c.leg}"/></svg>`;
-}
+// 36 custom designs from the FurniSwap catalogue (catalogue/FurniSwap-Lookbook.pdf). Price on request.
+const COLLECTIONS = {
+  sofa:   { label: 'Modern Sofa',  code: n => 'S' + n },
+  lshape: { label: 'L-Shape Sofa', code: n => 'FS-L' + n },
+  dining: { label: 'Dining Set',   code: n => 'D' + n },
+  bed:    { label: 'Bed',          code: n => 'B' + n }
+};
+const DESIGNS = {
+  sofa: [
+    ['Sculptural Curved Sofa', 'Bouclé curves with a low, sculpted back.'],
+    ['Modular Sectional', 'Deep modules you can arrange around your room.'],
+    ['Minimalist Sofa', 'Clean track arms on slim tapered legs.'],
+    ['L-Shaped Corner Sofa', 'Generous corner seating with a wide chaise.'],
+    ['Contemporary Luxury', 'Soft upholstery framed by rich walnut arms.'],
+    ['Mid-Century Modern', 'Button-tufted back on splayed wooden legs.']
+  ],
+  lshape: [
+    ['Contemporary Cream Sectional', 'Clean lines, a bright upholstery palette and a generous chaise create a calm centrepiece for contemporary rooms.'],
+    ['Taupe Family Corner Sofa', 'A welcoming corner arrangement balances supportive back cushions with ample everyday seating.'],
+    ['Minimal Low-Profile L Sofa', 'A grounded silhouette and deep seating make this design especially suited to minimalist spaces.'],
+    ['Curved Chaise Sectional', 'Soft curves transition into an inviting chaise for a sculptural but relaxed living-room look.'],
+    ['Deep-Seated Lounge L Sofa', 'Relaxed cushions and an oversized corner configuration are designed for comfortable lounging.'],
+    ['Walnut Accent Sectional', 'Warm timber accents frame an upholstered sectional, bringing craftsmanship into focus.'],
+    ['Boucle Corner Sofa', 'A softly textured corner sofa brings approachable luxury and generous comfort.'],
+    ['Modern Tufted L Sofa', 'Tailored channel-style tufting adds a distinctive statement to this L-shaped composition.'],
+    ['Sage Luxe Sectional', 'A muted green sectional offers colour without overwhelming a warm neutral interior.'],
+    ['Sculptural L-Shape Sofa', 'A sculptural, rounded composition with a flowing chaise and softly upholstered edges.']
+  ],
+  dining: [
+    ['Classic Wooden Dining Set', 'Solid wood table with upholstered side chairs.'],
+    ['Marble Top Dining Set', 'Marble top on a fluted walnut pedestal.'],
+    ['Round Dining Set', 'Fluted pedestal base with curved tub chairs.'],
+    ['Glass Top Dining Set', 'Glass top over a sculptural crossed-wood base.'],
+    ['Extension Dining Table', 'A long table that grows for big family dinners.'],
+    ['Modern Pedestal Dining Set', 'Round stone-look top on a tapered pedestal.'],
+    ['Bench Style Dining Set', 'Wood top on steel legs, with a padded bench.'],
+    ['Luxury Upholstered Dining Set', 'Channel-back chairs and a brass-trimmed table.'],
+    ['Solid Wood Slab Table', 'Live-edge slab on a black steel frame.'],
+    ['Compact 4-Seater Dining Set', 'A square table sized for smaller spaces.']
+  ],
+  bed: [
+    ['Channel Tufted Bed', 'Tall channel-stitched headboard with soft wings.'],
+    ['Arched Upholstered Bed', 'A rounded arch headboard in textured fabric.'],
+    ['Floating Platform Bed', 'Walnut platform with warm under-bed lighting.'],
+    ['Box Tufted Bed', 'Grid-tufted headboard on an upholstered base.'],
+    ['Wingback Bed', 'Curved wings that frame the pillows.'],
+    ['Storage Bed', 'Lift-up base with hidden storage underneath.'],
+    ['Wooden Slatted Bed', 'Solid wood frame with a slatted headboard.'],
+    ['Low-Profile Modern Bed', 'A low upholstered base with a clean, modern line.'],
+    ['Canopy Bed', 'Four-post wooden canopy frame.'],
+    ['Panelled Headboard Bed', 'Vertical panels with a slim brass outline.']
+  ]
+};
+const catalogueItems = [];
+Object.keys(DESIGNS).forEach(key => {
+  DESIGNS[key].forEach(([name, desc], i) => {
+    const n = String(i + 1).padStart(2, '0');
+    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code: COLLECTIONS[key].code(n), name, desc, image: `catalogue/img/${key}-${n}.jpg` });
+  });
+});
 
 function renderCatalogue(items){
   const grid=document.getElementById('catalogueGrid');
   const count=document.getElementById('catalogueCount');
   const empty=document.getElementById('catalogueEmpty');
   grid.innerHTML='';
-  if(!items.length){empty.style.display='block';grid.style.display='none';count.textContent='No items found';return;}
+  if(!items.length){empty.style.display='block';grid.style.display='none';count.textContent='No designs found';return;}
   empty.style.display='none';grid.style.display='grid';
-  count.textContent=`Showing ${items.length} item${items.length!==1?'s':''}`;
+  count.textContent=`Showing ${items.length} design${items.length!==1?'s':''}`;
   items.forEach((item,i)=>{
-    const tl=item.tier.charAt(0).toUpperCase()+item.tier.slice(1);
-    const wa=encodeURIComponent(`Hi FurniSwap! I'm interested in the ${tl} ${item.name}. Price Rs. ${(item.priceMin/1000).toFixed(0)}K–${(item.priceMax/1000).toFixed(0)}K. Can you tell me more?`);
+    const wa=encodeURIComponent(`Hi FurniSwap! I'm interested in design ${item.code} – ${item.name} from your catalogue. Please send me a quote.`);
     const card=document.createElement('div');
     card.className='cat-card';
-    card.style.animationDelay=`${i*60}ms`;
-    card.dataset.room=item.room;card.dataset.tier=item.tier;
+    card.style.animationDelay=`${Math.min(i,12)*50}ms`;
+    card.dataset.collection=item.collection;
     card.innerHTML=`
-      <div style="background:${item.tier==='economy'?'rgba(61,94,58,0.06)':item.tier==='standard'?'rgba(196,92,42,0.06)':'rgba(184,134,11,0.06)'};padding:28px;display:flex;align-items:center;justify-content:center;min-height:140px;">
-        <div style="width:${item.icon==='wardrobe'?'72px':'100%'};max-width:${item.icon==='wardrobe'?'72px':'160px'}">${svgIcon(item.icon,item.tier)}</div>
-      </div>
+      <div class="cat-photo"><img src="${item.image}" alt="${item.name}" loading="lazy"></div>
       <div style="padding:20px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-          <span style="font-size:10px;padding:3px 10px;border-radius:12px;font-weight:600;" class="tier-${item.tier.substring(0,3)}">${tl}</span>
-          <span style="font-size:10px;color:var(--muted);background:var(--cream-dark);padding:3px 10px;border-radius:12px;">${item.roomLabel}</span>
-          <span style="font-size:10px;color:var(--muted);margin-left:auto;">${item.sizes}</span>
+          <span class="cat-badge">${COLLECTIONS[item.collection].label} · ${item.code}</span>
+          <span style="font-size:10px;color:var(--muted);margin-left:auto;">Made to order</span>
         </div>
         <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--ink);margin-bottom:6px;line-height:1.3;">${item.name}</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:14px;">${item.desc}</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--border);">
           <div>
-            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;">Price Range</div>
-            <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--ink);">Rs. ${(item.priceMin/1000).toFixed(0)}K – ${(item.priceMax/1000).toFixed(0)}K</div>
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;">Price</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--ink);">On request</div>
           </div>
-          <a href="https://wa.me/923181955181?text=${wa}" style="background:var(--terra);color:#fff;padding:10px 16px;border-radius:2px;text-decoration:none;font-size:12px;font-weight:500;white-space:nowrap;min-height:44px;display:flex;align-items:center;">Enquire →</a>
+          <a href="https://wa.me/923181955181?text=${wa}" target="_blank" rel="noopener" style="background:var(--terra);color:#fff;padding:10px 16px;border-radius:2px;text-decoration:none;font-size:12px;font-weight:500;white-space:nowrap;min-height:44px;display:flex;align-items:center;">Enquire →</a>
         </div>
       </div>`;
     grid.appendChild(card);
   });
 }
 
-let activeRoom='all', activeTier='all';
-function applyFilter(type,value,btn){
-  if(type==='room'){activeRoom=value;document.querySelectorAll('#roomFilters .cat-filter').forEach(b=>b.classList.remove('active'));}
-  else{activeTier=value;document.querySelectorAll('#tierFilters .cat-filter').forEach(b=>b.classList.remove('active'));}
-  btn.classList.add('active');
-  renderCatalogue(catalogueItems.filter(i=>(activeRoom==='all'||i.room===activeRoom)&&(activeTier==='all'||i.tier===activeTier)));
+let activeCollection='all';
+function applyFilter(value,btn){
+  activeCollection=value;
+  document.querySelectorAll('#collectionFilters .cat-filter').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderCatalogue(catalogueItems.filter(i=>activeCollection==='all'||i.collection===activeCollection));
 }
 function resetFilters(){
-  activeRoom='all';activeTier='all';
-  document.querySelectorAll('.cat-filter').forEach(b=>{b.classList.remove('active');if(b.textContent.includes('All'))b.classList.add('active');});
-  renderCatalogue(catalogueItems);
+  applyFilter('all',document.querySelector('#collectionFilters .cat-filter'));
 }
 renderCatalogue(catalogueItems);
 </script>
