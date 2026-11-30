@@ -5,6 +5,7 @@ Disallow: /admin.html
 Disallow: /api/
 Disallow: /extension/
 Disallow: /docs/
+Disallow: /tools/
 Disallow: /*.bak
 Disallow: /*.backup
 

@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# Builds the SEO landing pages and guides from tools/pages/*.sh into the site root.
+# Usage (Git Bash):  bash tools/build-pages.sh
+# Each source file sets: SLUG TITLE DESC H1 LEAD CRUMB KIND (service|guide) WA_TEXT
+# IMAGES (array of "file|alt"), BODY (HTML), FAQ (array of "question|answer"), and
+# for guides PUBLISHED (YYYY-MM-DD). Keep FAQ text free of double quotes and HTML.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SITE="https://furniswap.pk"
+WA_NUM="923181955181"
+
+esc() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }
+urlenc() { local s="$1" out="" c i; for ((i=0;i<${#s};i++)); do c="${s:i:1}"; case "$c" in [a-zA-Z0-9.~_-]) out+="$c";; ' ') out+="%20";; *) out+=$(printf '%%%02X' "'$c");; esac; done; printf '%s' "$out"; }
+
+# Links shown in every page footer (internal linking between the pages)
+FOOTER_LINKS='
+  <a href="/">Home</a>
+  <a href="/furniture-exchange-islamabad">Furniture exchange Islamabad</a>
+  <a href="/furniture-exchange-rawalpindi">Furniture exchange Rawalpindi</a>
+  <a href="/sell-old-furniture-islamabad">Sell old furniture</a>
+  <a href="/sofa-exchange">Sofa exchange</a>
+  <a href="/bed-exchange">Bed exchange</a>
+  <a href="/dining-table-exchange">Dining table exchange</a>
+  <a href="/purana-furniture">Purana furniture</a>
+  <a href="/furniswap-catalogue">All 36 designs</a>
+  <a href="/guides/">Guides</a>
+  <a href="/privacy">Privacy</a>'
+
+build() {
+  local src="$1"
+  unset SLUG TITLE DESC H1 LEAD CRUMB KIND WA_TEXT BODY PUBLISHED LANG_ATTR PARENT_NAME PARENT_URL URL_PATH
+  IMAGES=(); FAQ=()
+  LANG_ATTR="en"
+  # shellcheck disable=SC1090
+  source "$src"
+  # URL_PATH overrides the public path (e.g. guides/index.html is served at /guides/)
+  local url="$SITE/${URL_PATH-$SLUG}" out="$SLUG.html"
+  mkdir -p "$(dirname "$out")"
+  local wa="https://wa.me/$WA_NUM?text=$(urlenc "$WA_TEXT")"
+
+  # --- images
+  local imgs="" first_img="$SITE/resources/og-image.jpg"
+  if ((${#IMAGES[@]})); then
+    first_img="$SITE/catalogue/img/${IMAGES[0]%%|*}"
+    imgs='<div class="gallery">'
+    for it in "${IMAGES[@]}"; do
+      imgs+="<figure><img src=\"/catalogue/img/${it%%|*}\" alt=\"$(esc "${it#*|}")\" loading=\"lazy\" decoding=\"async\"><figcaption>$(esc "${it#*|}")</figcaption></figure>"
+    done
+    imgs+='</div>'
+  fi
+
+  # --- FAQ (visible + JSON-LD built from the same text)
+  local faq_html="" faq_ld="" sep=""
+  if ((${#FAQ[@]})); then
+    faq_html='<section class="faq"><h2>Common questions</h2>'
+    for f in "${FAQ[@]}"; do
+      local q="${f%%|*}" a="${f#*|}"
+      faq_html+="<details><summary>$(esc "$q")</summary><p>$(esc "$a")</p></details>"
+      faq_ld+="$sep{\"@type\":\"Question\",\"name\":\"$q\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"$a\"}}"
+      sep=","
+    done
+    faq_html+='</section>'
+  fi
+
+  # --- breadcrumbs
+  local crumbs_ld="{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"$SITE/\"}"
+  local crumbs_html="<a href=\"/\">Home</a>"
+  local pos=2
+  if [[ -n "${PARENT_NAME:-}" ]]; then
+    crumbs_ld+=",{\"@type\":\"ListItem\",\"position\":2,\"name\":\"$PARENT_NAME\",\"item\":\"$SITE/$PARENT_URL\"}"
+    crumbs_html+=" / <a href=\"/$PARENT_URL\">$(esc "$PARENT_NAME")</a>"
+    pos=3
+  fi
+  crumbs_ld+=",{\"@type\":\"ListItem\",\"position\":$pos,\"name\":\"$CRUMB\",\"item\":\"$url\"}"
+  crumbs_html+=" / <span>$(esc "$CRUMB")</span>"
+
+  # --- main entity
+  local main_ld
+  if [[ "$KIND" == "hub" ]]; then
+    main_ld="{\"@type\":\"CollectionPage\",\"name\":\"$H1\",\"description\":\"$DESC\",\"url\":\"$url\"}"
+  elif [[ "$KIND" == "guide" ]]; then
+    main_ld="{\"@type\":\"Article\",\"headline\":\"$H1\",\"description\":\"$DESC\",\"image\":\"$first_img\",\"datePublished\":\"$PUBLISHED\",\"dateModified\":\"$PUBLISHED\",\"inLanguage\":\"en-PK\",\"mainEntityOfPage\":\"$url\",\"author\":{\"@type\":\"Organization\",\"name\":\"FurniSwap\",\"url\":\"$SITE/\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"FurniSwap\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"$SITE/resources/brand-logo-primary.png\"}}}"
+  else
+    main_ld="{\"@type\":\"Service\",\"name\":\"$H1\",\"serviceType\":\"Furniture exchange\",\"description\":\"$DESC\",\"url\":\"$url\",\"image\":\"$first_img\",\"provider\":{\"@id\":\"$SITE/#business\",\"@type\":\"FurnitureStore\",\"name\":\"FurniSwap\",\"url\":\"$SITE/\",\"telephone\":\"+92-318-1955181\"},\"areaServed\":[{\"@type\":\"City\",\"name\":\"Islamabad\"},{\"@type\":\"City\",\"name\":\"Rawalpindi\"}]}"
+  fi
+  local ld="{\"@context\":\"https://schema.org\",\"@graph\":[$main_ld,{\"@type\":\"BreadcrumbList\",\"itemListElement\":[$crumbs_ld]}"
+  [[ -n "$faq_ld" ]] && ld+=",{\"@type\":\"FAQPage\",\"mainEntity\":[$faq_ld]}"
+  ld+="]}"
+
+  local meta_line=""
+  [[ "$KIND" == "guide" ]] && meta_line="<p class=\"meta\">FurniSwap guide &middot; $(date -d "$PUBLISHED" '+%-d %B %Y')</p>"
+
+  cat > "$out" <<EOF
+<!DOCTYPE html>
+<!-- Generated by tools/build-pages.sh from tools/pages/. Edit the source file, then rebuild. -->
+<html lang="$LANG_ATTR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>$(esc "$TITLE")</title>
+  <meta name="description" content="$(esc "$DESC")">
+  <link rel="canonical" href="$url">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#C45C2A">
+  <link rel="icon" type="image/png" href="/resources/brand-logo-mark.png">
+  <link rel="apple-touch-icon" href="/resources/brand-logo-mark.png">
+  <meta property="og:site_name" content="FurniSwap">
+  <meta property="og:type" content="$([[ $KIND == guide ]] && echo article || echo website)">
+  <meta property="og:locale" content="en_PK">
+  <meta property="og:url" content="$url">
+  <meta property="og:title" content="$(esc "$TITLE")">
+  <meta property="og:description" content="$(esc "$DESC")">
+  <meta property="og:image" content="$SITE/resources/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="$(esc "$TITLE")">
+  <meta name="twitter:description" content="$(esc "$DESC")">
+  <meta name="twitter:image" content="$SITE/resources/og-image.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/resources/landing.css">
+  <script type="application/ld+json">$ld</script>
+</head>
+<body>
+  <header class="top">
+    <div class="inner">
+      <a href="/" aria-label="FurniSwap home"><img src="/resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap" width="155" height="35"></a>
+      <nav><a href="/furniswap-catalogue">Designs</a><a href="/guides/">Guides</a><a class="wa" href="$wa" target="_blank" rel="noopener">WhatsApp</a></nav>
+    </div>
+  </header>
+  <main>
+    <p class="crumbs">$crumbs_html</p>
+    <h1>$H1</h1>
+    $meta_line
+    <p class="lead">$LEAD</p>
+    <div class="cta-row">
+      <a class="btn primary" href="$wa" target="_blank" rel="noopener">Send photos on WhatsApp</a>
+      <a class="btn" href="/#valuation">Get a free valuation online</a>
+    </div>
+    <article class="body">
+$BODY
+    </article>
+    $imgs
+    $faq_html
+    <section class="closing">
+      <h2>Ready to swap?</h2>
+      <p>Send 3 to 4 clear photos of your old furniture on WhatsApp at <strong>0318 1955181</strong>. We usually reply with your swap credit within 30 minutes. The valuation is free, with no obligation.</p>
+      <a class="btn primary" href="$wa" target="_blank" rel="noopener">Start on WhatsApp</a>
+    </section>
+  </main>
+  <footer class="site">
+    <nav>$FOOTER_LINKS
+    </nav>
+    <p>&copy; 2026 FurniSwap Pakistan &middot; Islamabad &amp; Rawalpindi &middot; 0318 1955181</p>
+  </footer>
+</body>
+</html>
+EOF
+  echo "built $out"
+}
+
+for f in tools/pages/*.sh; do build "$f"; done
