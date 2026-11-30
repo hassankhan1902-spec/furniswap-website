@@ -9833,7 +9833,7 @@ function closeLightboxModal() {
     const busy = () => items.some(it => it.processing);
 
     function newItem() {
-      return { typeKey: '', ageKey: 'unknown', paid: '', brand: '', details: '', photos: [], processing: 0 };
+      return { typeKey: '', ageKey: 'unknown', details: '', photos: [], processing: 0 };
     }
 
     function setMsg(text, isError) {
@@ -9982,10 +9982,6 @@ function closeLightboxModal() {
       PQ_AGES.forEach(([k, en, ur]) => age.append(el('option', { value: k, text: t(en, ur) })));
       age.value = it.ageKey;
 
-      const paid = el('input', { class: 'form-control', type: 'text', inputmode: 'numeric', maxlength: '9', placeholder: t('e.g. 120000', 'مثلاً 120000'), dir: 'ltr', oninput: e => { it.paid = e.target.value.replace(/[^\d]/g, ''); e.target.value = it.paid; } });
-      paid.value = it.paid;
-      const brand = el('input', { class: 'form-control', type: 'text', maxlength: '40', placeholder: t('e.g. Interwood, Habitt, local', 'مثلاً انٹر ووڈ، ہیبٹ، لوکل'), oninput: e => { it.brand = e.target.value; } });
-      brand.value = it.brand;
       const details = el('input', { class: 'form-control', type: 'text', maxlength: '200', placeholder: t('Size, fabric, any damage…', 'سائز، کپڑا، کوئی نقص…'), oninput: e => { it.details = e.target.value; } });
       details.value = it.details;
 
@@ -10034,10 +10030,6 @@ function closeLightboxModal() {
         field(idx, 'type', 'What is it?', 'یہ کیا ہے؟', type, false),
         el('div', { class: 'form-row' }, [
           field(idx, 'age', 'When did you buy it?', 'کب خریدا تھا؟', age, true),
-          field(idx, 'paid', 'What did you pay? (Rs)', 'کتنے میں خریدا تھا؟ (روپے)', paid, true),
-        ]),
-        el('div', { class: 'form-row' }, [
-          field(idx, 'brand', 'Brand or shop', 'برانڈ یا دکان', brand, true),
           field(idx, 'details', 'Anything else?', 'مزید کچھ؟', details, true),
         ]),
         photosGroup,
@@ -10237,7 +10229,7 @@ function closeLightboxModal() {
       fd.append('website', document.getElementById('pqWebsite').value);
       if (token) fd.append('cf-turnstile-response', token);
       fd.append('items', JSON.stringify(items.map(it => ({
-        typeKey: it.typeKey, ageKey: it.ageKey, paidRs: it.paid ? Number(it.paid) : null, brand: it.brand.trim(), details: it.details.trim(),
+        typeKey: it.typeKey, ageKey: it.ageKey, details: it.details.trim(),
       }))));
       items.forEach((it, i) => it.photos.forEach((p, k) => {
         fd.append('photos', p.blob, `item${i + 1}-photo-${k + 1}.jpg`);
