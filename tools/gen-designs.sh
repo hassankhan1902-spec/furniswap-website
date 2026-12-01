@@ -9,16 +9,17 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 slugify() { printf '%s' "$1" | sed 's/é/e/g' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g'; }
 
-declare -A LABEL=( [sofa]="Modern Sofa" [lshape]="L-Shape Sofa" [dining]="Dining Set" [bed]="Bed" )
-declare -A PREFIX=( [sofa]="S" [lshape]="FS-L" [dining]="D" [bed]="B" )
-declare -A TITLEWORD=( [sofa]="Custom Sofa" [lshape]="L-Shape Sofa" [dining]="Dining Set" [bed]="Custom Bed" )
-declare -A NOUN=( [sofa]="sofa" [lshape]="sofa" [dining]="dining set" [bed]="bed" )
-declare -A XPAGE=( [sofa]="/sofa-exchange" [lshape]="/sofa-exchange" [dining]="/dining-table-exchange" [bed]="/bed-exchange" )
+declare -A LABEL=( [sofa]="Modern Sofa" [lshape]="L-Shape Sofa" [dining]="Dining Set" [bed]="Bed" [furniture]="Furniture" )
+declare -A PREFIX=( [sofa]="S" [lshape]="FS-L" [dining]="D" [bed]="B" [furniture]="F" )
+declare -A TITLEWORD=( [sofa]="Custom Sofa" [lshape]="L-Shape Sofa" [dining]="Dining Set" [bed]="Custom Bed" [furniture]="Custom Furniture" )
+declare -A NOUN=( [sofa]="sofa" [lshape]="sofa" [dining]="dining set" [bed]="bed" [furniture]="furniture" )
+declare -A XPAGE=( [sofa]="/sofa-exchange" [lshape]="/sofa-exchange" [dining]="/dining-table-exchange" [bed]="/bed-exchange" [furniture]="/furniture-exchange-islamabad" )
 declare -A MADE=(
   [sofa]="Made to order in our workshop on a solid Acacia or Sheesham wood frame with high-resilience foam. Choose the fabric and colour, and we can adjust the length and depth to fit your wall."
   [lshape]="Made to order in our workshop on a solid Acacia or Sheesham wood frame with high-resilience foam. Choose the fabric and colour, which side the chaise sits on, and the length of each side to fit your corner."
   [dining]="Made to order in solid Acacia or Sheesham wood. Choose the table size, the number of chairs, the wood finish and the chair fabric to suit your dining room."
   [bed]="Made to order on a solid Acacia or Sheesham wood frame. Choose the bed size, the headboard fabric and colour, and the wood finish to match your room."
+  [furniture]="Made to order in our workshop in solid Acacia or Sheesham wood. Choose the size, the wood finish, the stone or fabric, and the handles to suit your room."
 )
 
 # Read all rows first so each page can link to others in its collection
@@ -80,7 +81,7 @@ BODY=\$(cat <<'BODYEOF'
 <h2>More ${LABEL[$k]} designs</h2>
 <ul>
 $related</ul>
-<p><a href="/furniswap-catalogue">See all 36 designs</a> or send us your own Pinterest reference.</p>
+<p><a href="/furniswap-catalogue">See all 46 designs</a> or send us your own Pinterest reference.</p>
 BODYEOF
 )
 FAQ=(

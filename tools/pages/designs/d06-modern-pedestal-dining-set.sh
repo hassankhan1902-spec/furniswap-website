@@ -38,7 +38,7 @@ BODY=$(cat <<'BODYEOF'
   <li><a href="/designs/d08-luxury-upholstered-dining-set">Luxury Upholstered Dining Set</a> (D08)</li>
   <li><a href="/designs/d09-solid-wood-slab-table">Solid Wood Slab Table</a> (D09)</li>
 </ul>
-<p><a href="/furniswap-catalogue">See all 36 designs</a> or send us your own Pinterest reference.</p>
+<p><a href="/furniswap-catalogue">See all 46 designs</a> or send us your own Pinterest reference.</p>
 BODYEOF
 )
 FAQ=(

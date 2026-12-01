@@ -15,7 +15,7 @@ BODY=$(cat <<'EOF'
 <h2>How a furniture exchange works in Islamabad</h2>
 <ol class="steps">
   <li><strong>Send photos.</strong> Share 3 to 4 clear pictures of your old sofa, bed or dining set on WhatsApp, or upload them on our website. We review the condition and send you a fair swap credit, usually within 30 minutes.</li>
-  <li><strong>Choose your new furniture.</strong> Pick from our <a href="/furniswap-catalogue">36 custom designs</a> or send us your own Pinterest reference. You choose the wood, fabric and size to fit your room.</li>
+  <li><strong>Choose your new furniture.</strong> Pick from our <a href="/furniswap-catalogue">46 custom designs</a> or send us your own Pinterest reference. You choose the wood, fabric and size to fit your room.</li>
   <li><strong>One-visit swap.</strong> Our own carpentry team delivers and assembles your new furniture, and loads your old pieces into the same vehicle. You pay only the difference after your swap credit.</li>
 </ol>
 

@@ -24,7 +24,7 @@ FOOTER_LINKS='
   <a href="/bed-exchange">Bed exchange</a>
   <a href="/dining-table-exchange">Dining table exchange</a>
   <a href="/purana-furniture">Purana furniture</a>
-  <a href="/furniswap-catalogue">All 36 designs</a>
+  <a href="/furniswap-catalogue">All 46 designs</a>
   <a href="/guides/">Guides</a>
   <a href="/privacy">Privacy</a>'
 

@@ -36,7 +36,7 @@ BODY=$(cat <<'EOF'
 <ol class="steps">
   <li>Take 3 to 4 photos in daylight: the front, one side, close-ups of the fabric and any damage.</li>
   <li>Send them on WhatsApp to 0318 1955181, or upload them on our <a href="/#valuation">valuation form</a>.</li>
-  <li>Receive your swap credit, then choose your new furniture from our <a href="/furniswap-catalogue">36 designs</a>.</li>
+  <li>Receive your swap credit, then choose your new furniture from our <a href="/furniswap-catalogue">46 designs</a>.</li>
 </ol>
 <p>Please note that FurniSwap is an exchange service. Your old furniture's value is used as credit against new FurniSwap furniture rather than paid out in cash. We serve <a href="/furniture-exchange-islamabad">Islamabad</a> and <a href="/furniture-exchange-rawalpindi">Rawalpindi</a>.</p>
 EOF

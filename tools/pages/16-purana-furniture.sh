@@ -15,7 +15,7 @@ BODY=$(cat <<'EOF'
 <h2>Kaise kaam karta hai?</h2>
 <ol class="steps">
   <li><strong>Tasveerein bhejein.</strong> Apne purane furniture ki 3 se 4 saaf tasveerein WhatsApp par 0318 1955181 par bhejein. Aksar 30 minute ke andar hum aap ko swap credit bata dete hain.</li>
-  <li><strong>Naya design chunein.</strong> Hamare <a href="/furniswap-catalogue">36 designs</a> mein se pasand karein, ya apni Pinterest tasveer bhejein. Lakri, kapra aur size apni marzi ka.</li>
+  <li><strong>Naya design chunein.</strong> Hamare <a href="/furniswap-catalogue">46 designs</a> mein se pasand karein, ya apni Pinterest tasveer bhejein. Lakri, kapra aur size apni marzi ka.</li>
   <li><strong>Ek hi visit mein swap.</strong> Hamari team naya furniture la kar fit karti hai aur purana usi gaari mein le jati hai. Aap sirf baqi raqam ada karte hain.</li>
 </ol>
 

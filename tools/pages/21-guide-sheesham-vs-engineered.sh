@@ -41,7 +41,7 @@ BODY=$(cat <<'EOF'
 </ul>
 
 <h2>Our approach</h2>
-<p>FurniSwap furniture is handcrafted from solid Acacia and Sheesham wood with high-resilience foam, and backed by a 1-year warranty. It's also why solid wood pieces get a better credit when you <a href="/sell-old-furniture-islamabad">trade in old furniture</a>. Browse <a href="/furniswap-catalogue">our 36 designs</a> or read <a href="/guides/old-sofa-value-pakistan">what your old sofa is worth</a>.</p>
+<p>FurniSwap furniture is handcrafted from solid Acacia and Sheesham wood with high-resilience foam, and backed by a 1-year warranty. It's also why solid wood pieces get a better credit when you <a href="/sell-old-furniture-islamabad">trade in old furniture</a>. Browse <a href="/furniswap-catalogue">our 46 designs</a> or read <a href="/guides/old-sofa-value-pakistan">what your old sofa is worth</a>.</p>
 EOF
 )
 FAQ=(

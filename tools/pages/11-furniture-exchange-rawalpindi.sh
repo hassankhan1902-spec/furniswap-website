@@ -18,7 +18,7 @@ BODY=$(cat <<'EOF'
 <h2>Three simple steps</h2>
 <ol class="steps">
   <li><strong>Photos first.</strong> Send 3 to 4 pictures of the pieces you want to replace. We reply with a fair swap credit, usually within 30 minutes.</li>
-  <li><strong>Pick and customise.</strong> Choose from our <a href="/furniswap-catalogue">catalogue of 36 designs</a>, then choose the wood, fabric and size that suit your home.</li>
+  <li><strong>Pick and customise.</strong> Choose from our <a href="/furniswap-catalogue">catalogue of 46 designs</a>, then choose the wood, fabric and size that suit your home.</li>
   <li><strong>Same-trip swap.</strong> We bring the new furniture, assemble it in your room, and take your old pieces away on the same vehicle. You pay the difference only.</li>
 </ol>
 
