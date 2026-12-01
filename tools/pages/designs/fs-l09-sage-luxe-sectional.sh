@@ -8,12 +8,12 @@ CRUMB="Sage Luxe Sectional"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-09.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1325"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L09 – Sage Luxe Sectional from your catalogue. Please send me a quote."
 LEAD="A muted green sectional offers colour without overwhelming a warm neutral interior. L-Shape Sofa design <strong>FS-L09</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-09.jpg" width="1746" height="523" alt="Sage Luxe Sectional, FurniSwap l-shape sofa design FS-L09" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-09.jpg" width="1325" height="768" alt="Sage Luxe Sectional, FurniSwap l-shape sofa design FS-L09" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

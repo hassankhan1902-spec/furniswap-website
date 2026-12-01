@@ -8,12 +8,12 @@ CRUMB="Minimal Low-Profile L Sofa"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-03.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1229"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L03 – Minimal Low-Profile L Sofa from your catalogue. Please send me a quote."
 LEAD="A grounded silhouette and deep seating make this design especially suited to minimalist spaces. L-Shape Sofa design <strong>FS-L03</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-03.jpg" width="1746" height="523" alt="Minimal Low-Profile L Sofa, FurniSwap l-shape sofa design FS-L03" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-03.jpg" width="1229" height="768" alt="Minimal Low-Profile L Sofa, FurniSwap l-shape sofa design FS-L03" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

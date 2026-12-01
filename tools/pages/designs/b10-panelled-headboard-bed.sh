@@ -8,12 +8,12 @@ CRUMB="Panelled Headboard Bed"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/bed-10.jpg"
-MAIN_W="1600"
-MAIN_H="600"
+MAIN_W="1059"
+MAIN_H="417"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B10 – Panelled Headboard Bed from your catalogue. Please send me a quote."
 LEAD="Vertical panels with a slim brass outline. Bed design <strong>B10</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-10.jpg" width="1600" height="600" alt="Panelled Headboard Bed, FurniSwap bed design B10" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-10.jpg" width="1059" height="417" alt="Panelled Headboard Bed, FurniSwap bed design B10" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

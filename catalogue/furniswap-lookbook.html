@@ -113,10 +113,10 @@ img{display:block}
 
 /* L-shape editorial rows */
 .lrows{margin-top:5mm}
-.lrow{display:grid;grid-template-columns:108mm 1fr;gap:7mm;padding:4mm 0;border-bottom:1px solid var(--rule)}
-.lrow .ph{position:relative;height:35mm;overflow:hidden;background:var(--cream-2)}
+.lrow{display:grid;grid-template-columns:57.6mm 1fr;gap:7mm;padding:3mm 0;border-bottom:1px solid var(--rule)}
+.lrow .ph{position:relative;height:36mm;overflow:hidden;background:var(--cream-2)}
 .lrows.cont .lrow{padding:5mm 0}
-.lrows.cont .lrow .ph{height:37mm}
+.lrows.cont .lrow .ph{height:36mm}
 .lrow .ph img{width:100%;height:100%;object-fit:contain;position:relative}
 .lrow .model{font-size:6.6pt;letter-spacing:.22em;text-transform:uppercase;color:var(--sage);font-weight:500}
 .lrow h3{font-size:14pt;margin:1mm 0 1.4mm}
@@ -378,8 +378,8 @@ function head(set, first){
     ? `<div class="phead"><div><div class="eyebrow">No. ${set.no} — ${set.label}</div><h2>${set.title}</h2></div><p class="lede">${set.lede}</p></div>`
     : `<div class="phead cont"><div><div class="eyebrow">No. ${set.no} — ${set.label}, continued</div></div></div>`;
 }
-/* Beds 03-10 still carry their own printed number; every other photo gets our badge. */
-const badge = (set,i) => set.id !== 'bed' || i < 2 ? `<span class="num-badge">${pad2(i+1)}</span>` : '';
+/* Beds 09-10 still carry their own printed number; every other photo gets our badge. */
+const badge = (set,i) => set.id !== 'bed' || i < 8 ? `<span class="num-badge">${pad2(i+1)}</span>` : '';
 const card = (set,it,i) => `<div class="card"><div class="ph" style="--photo:url('img/${set.id}-${pad2(i+1)}.jpg')"><img src="img/${set.id}-${pad2(i+1)}.jpg" alt="">${badge(set,i)}</div><h3>${it[0]}</h3><p>${it[1]}</p></div>`;
 const custom = set => `<div class="custom"><div><h3>Customise <em>any design.</em></h3><p>Change the size, wood, fabric and finish of any piece here. Send us the design number and a photo of your old furniture for a quote with your swap credit.</p></div><div class="wa"><small>WhatsApp</small><b>0318 1955181</b></div></div>`;
 const row = (set,it,i) => `<div class="lrow"><div class="ph" style="--photo:url('img/${set.id}-${pad2(i+1)}.jpg')"><img src="img/${set.id}-${pad2(i+1)}.jpg" alt=""><span class="num-badge">${pad2(i+1)}</span></div><div><div class="model">Model FS-L${pad2(i+1)}</div><h3>${it[0]}</h3><p>${it[1]}</p><div class="notes">${it[2]}</div></div></div>`;

@@ -8,12 +8,12 @@ CRUMB="Sculptural L-Shape Sofa"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-10.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1290"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L10 – Sculptural L-Shape Sofa from your catalogue. Please send me a quote."
 LEAD="A sculptural, rounded composition with a flowing chaise and softly upholstered edges. L-Shape Sofa design <strong>FS-L10</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-10.jpg" width="1746" height="523" alt="Sculptural L-Shape Sofa, FurniSwap l-shape sofa design FS-L10" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-10.jpg" width="1290" height="768" alt="Sculptural L-Shape Sofa, FurniSwap l-shape sofa design FS-L10" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

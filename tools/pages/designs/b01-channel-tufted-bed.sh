@@ -8,12 +8,12 @@ CRUMB="Channel Tufted Bed"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/bed-01.jpg"
-MAIN_W="1600"
-MAIN_H="692"
+MAIN_W="1281"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B01 – Channel Tufted Bed from your catalogue. Please send me a quote."
 LEAD="Tall channel-stitched headboard with soft wings. Bed design <strong>B01</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-01.jpg" width="1600" height="692" alt="Channel Tufted Bed, FurniSwap bed design B01" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-01.jpg" width="1281" height="768" alt="Channel Tufted Bed, FurniSwap bed design B01" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

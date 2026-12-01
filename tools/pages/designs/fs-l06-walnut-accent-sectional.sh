@@ -8,12 +8,12 @@ CRUMB="Walnut Accent Sectional"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-06.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1270"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L06 – Walnut Accent Sectional from your catalogue. Please send me a quote."
 LEAD="Warm timber accents frame an upholstered sectional, bringing craftsmanship into focus. L-Shape Sofa design <strong>FS-L06</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-06.jpg" width="1746" height="523" alt="Walnut Accent Sectional, FurniSwap l-shape sofa design FS-L06" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-06.jpg" width="1270" height="768" alt="Walnut Accent Sectional, FurniSwap l-shape sofa design FS-L06" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

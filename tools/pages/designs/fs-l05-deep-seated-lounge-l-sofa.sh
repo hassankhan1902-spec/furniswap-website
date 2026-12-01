@@ -8,12 +8,12 @@ CRUMB="Deep-Seated Lounge L Sofa"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-05.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1280"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L05 – Deep-Seated Lounge L Sofa from your catalogue. Please send me a quote."
 LEAD="Relaxed cushions and an oversized corner configuration are designed for comfortable lounging. L-Shape Sofa design <strong>FS-L05</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-05.jpg" width="1746" height="523" alt="Deep-Seated Lounge L Sofa, FurniSwap l-shape sofa design FS-L05" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-05.jpg" width="1280" height="768" alt="Deep-Seated Lounge L Sofa, FurniSwap l-shape sofa design FS-L05" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

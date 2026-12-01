@@ -8,12 +8,12 @@ CRUMB="Boucle Corner Sofa"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-07.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1245"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L07 – Boucle Corner Sofa from your catalogue. Please send me a quote."
 LEAD="A softly textured corner sofa brings approachable luxury and generous comfort. L-Shape Sofa design <strong>FS-L07</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-07.jpg" width="1746" height="523" alt="Boucle Corner Sofa, FurniSwap l-shape sofa design FS-L07" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-07.jpg" width="1245" height="768" alt="Boucle Corner Sofa, FurniSwap l-shape sofa design FS-L07" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

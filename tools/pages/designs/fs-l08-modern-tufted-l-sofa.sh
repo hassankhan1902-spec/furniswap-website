@@ -8,12 +8,12 @@ CRUMB="Modern Tufted L Sofa"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/lshape-08.jpg"
-MAIN_W="1746"
-MAIN_H="523"
+MAIN_W="1229"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L08 – Modern Tufted L Sofa from your catalogue. Please send me a quote."
 LEAD="Tailored channel-style tufting adds a distinctive statement to this L-shaped composition. L-Shape Sofa design <strong>FS-L08</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-08.jpg" width="1746" height="523" alt="Modern Tufted L Sofa, FurniSwap l-shape sofa design FS-L08" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-08.jpg" width="1229" height="768" alt="Modern Tufted L Sofa, FurniSwap l-shape sofa design FS-L08" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

@@ -8,12 +8,12 @@ CRUMB="Wooden Slatted Bed"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/bed-07.jpg"
-MAIN_W="1600"
-MAIN_H="625"
+MAIN_W="1229"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B07 – Wooden Slatted Bed from your catalogue. Please send me a quote."
 LEAD="Solid wood frame with a slatted headboard. Bed design <strong>B07</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-07.jpg" width="1600" height="625" alt="Wooden Slatted Bed, FurniSwap bed design B07" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-07.jpg" width="1229" height="768" alt="Wooden Slatted Bed, FurniSwap bed design B07" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

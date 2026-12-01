@@ -8,12 +8,12 @@ CRUMB="Storage Bed"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/bed-06.jpg"
-MAIN_W="1600"
-MAIN_H="658"
+MAIN_W="1229"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B06 – Storage Bed from your catalogue. Please send me a quote."
 LEAD="Lift-up base with hidden storage underneath. Bed design <strong>B06</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-06.jpg" width="1600" height="658" alt="Storage Bed, FurniSwap bed design B06" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-06.jpg" width="1229" height="768" alt="Storage Bed, FurniSwap bed design B06" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

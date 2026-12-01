@@ -8,12 +8,12 @@ CRUMB="Compact 4-Seater Dining Set"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/dining-10.jpg"
-MAIN_W="1600"
-MAIN_H="707"
+MAIN_W="1229"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design D10 – Compact 4-Seater Dining Set from your catalogue. Please send me a quote."
 LEAD="A square table sized for smaller spaces. Dining Set design <strong>D10</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/dining-10.jpg" width="1600" height="707" alt="Compact 4-Seater Dining Set, FurniSwap dining set design D10" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/dining-10.jpg" width="1229" height="768" alt="Compact 4-Seater Dining Set, FurniSwap dining set design D10" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
