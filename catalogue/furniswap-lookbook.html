@@ -378,9 +378,8 @@ function head(set, first){
     ? `<div class="phead"><div><div class="eyebrow">No. ${set.no} — ${set.label}</div><h2>${set.title}</h2></div><p class="lede">${set.lede}</p></div>`
     : `<div class="phead cont"><div><div class="eyebrow">No. ${set.no} — ${set.label}, continued</div></div></div>`;
 }
-/* Dining/bed photos redrawn without a printed name box need our number badge; the others carry their own. */
-const unlabelled = new Set(['dining-01','dining-02','dining-05','dining-07','dining-09','bed-01','bed-03','bed-05','bed-06','bed-07']);
-const badge = (set,i) => set.id === 'sofa' || unlabelled.has(`${set.id}-${pad2(i+1)}`) ? `<span class="num-badge">${pad2(i+1)}</span>` : '';
+/* Dining and bed photos carry their own printed number, so only the sofa photos get our badge. */
+const badge = (set,i) => set.id === 'sofa' ? `<span class="num-badge">${pad2(i+1)}</span>` : '';
 const card = (set,it,i) => `<div class="card"><div class="ph" style="--photo:url('img/${set.id}-${pad2(i+1)}.jpg')"><img src="img/${set.id}-${pad2(i+1)}.jpg" alt="">${badge(set,i)}</div><h3>${it[0]}</h3><p>${it[1]}</p></div>`;
 const custom = set => `<div class="custom"><div><h3>Customise <em>any design.</em></h3><p>Change the size, wood, fabric and finish of any piece here. Send us the design number and a photo of your old furniture for a quote with your swap credit.</p></div><div class="wa"><small>WhatsApp</small><b>0318 1955181</b></div></div>`;
 const row = (set,it,i) => `<div class="lrow"><div class="ph" style="--photo:url('img/${set.id}-${pad2(i+1)}.jpg')"><img src="img/${set.id}-${pad2(i+1)}.jpg" alt=""><span class="num-badge">${pad2(i+1)}</span></div><div><div class="model">Model FS-L${pad2(i+1)}</div><h3>${it[0]}</h3><p>${it[1]}</p><div class="notes">${it[2]}</div></div></div>`;
