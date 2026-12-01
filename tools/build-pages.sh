@@ -28,7 +28,7 @@ FOOTER_LINKS='
 
 build() {
   local src="$1"
-  unset SLUG TITLE DESC H1 LEAD CRUMB KIND WA_TEXT BODY PUBLISHED LANG_ATTR PARENT_NAME PARENT_URL URL_PATH
+  unset SLUG TITLE DESC H1 LEAD CRUMB KIND WA_TEXT BODY PUBLISHED LANG_ATTR PARENT_NAME PARENT_URL URL_PATH MAIN_IMG MAIN_W MAIN_H HERO CTA_LABEL
   IMAGES=(); FAQ=()
   LANG_ATTR="en"
   # shellcheck disable=SC1090
@@ -48,6 +48,10 @@ build() {
     done
     imgs+='</div>'
   fi
+  # Design pages: their own photo is the main image and the social preview
+  local og_img="$SITE/resources/og-image.jpg" og_w=1200 og_h=630
+  if [[ -n "${MAIN_IMG:-}" ]]; then first_img="$SITE/$MAIN_IMG"; og_img="$first_img"; og_w="$MAIN_W"; og_h="$MAIN_H"; fi
+  local cta_label="${CTA_LABEL:-Send photos on WhatsApp}"
 
   # --- FAQ (visible + JSON-LD built from the same text)
   local faq_html="" faq_ld="" sep=""
@@ -76,7 +80,9 @@ build() {
 
   # --- main entity
   local main_ld
-  if [[ "$KIND" == "hub" ]]; then
+  if [[ "$KIND" == "design" ]]; then
+    main_ld="{\"@type\":\"ItemPage\",\"name\":\"$H1\",\"description\":\"$DESC\",\"url\":\"$url\",\"primaryImageOfPage\":{\"@type\":\"ImageObject\",\"contentUrl\":\"$first_img\",\"width\":$MAIN_W,\"height\":$MAIN_H,\"caption\":\"$H1\"},\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"FurniSwap\",\"url\":\"$SITE/\"}}"
+  elif [[ "$KIND" == "hub" ]]; then
     main_ld="{\"@type\":\"CollectionPage\",\"name\":\"$H1\",\"description\":\"$DESC\",\"url\":\"$url\"}"
   elif [[ "$KIND" == "guide" ]]; then
     main_ld="{\"@type\":\"Article\",\"headline\":\"$H1\",\"description\":\"$DESC\",\"image\":\"$first_img\",\"datePublished\":\"$PUBLISHED\",\"dateModified\":\"$PUBLISHED\",\"inLanguage\":\"en-PK\",\"mainEntityOfPage\":\"$url\",\"author\":{\"@type\":\"Organization\",\"name\":\"FurniSwap\",\"url\":\"$SITE/\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"FurniSwap\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"$SITE/resources/brand-logo-primary.png\"}}}"
@@ -110,13 +116,13 @@ build() {
   <meta property="og:url" content="$url">
   <meta property="og:title" content="$(esc "$TITLE")">
   <meta property="og:description" content="$(esc "$DESC")">
-  <meta property="og:image" content="$SITE/resources/og-image.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image" content="$og_img">
+  <meta property="og:image:width" content="$og_w">
+  <meta property="og:image:height" content="$og_h">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="$(esc "$TITLE")">
   <meta name="twitter:description" content="$(esc "$DESC")">
-  <meta name="twitter:image" content="$SITE/resources/og-image.jpg">
+  <meta name="twitter:image" content="$og_img">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
@@ -134,9 +140,10 @@ build() {
     <p class="crumbs">$crumbs_html</p>
     <h1>$H1</h1>
     $meta_line
+    ${HERO:-}
     <p class="lead">$LEAD</p>
     <div class="cta-row">
-      <a class="btn primary" href="$wa" target="_blank" rel="noopener">Send photos on WhatsApp</a>
+      <a class="btn primary" href="$wa" target="_blank" rel="noopener">$cta_label</a>
       <a class="btn" href="/#valuation">Get a free valuation online</a>
     </div>
     <article class="body">
@@ -161,4 +168,5 @@ EOF
   echo "built $out"
 }
 
-for f in tools/pages/*.sh; do build "$f"; done
+bash tools/gen-designs.sh
+for f in tools/pages/*.sh tools/pages/designs/*.sh; do build "$f"; done

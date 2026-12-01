@@ -85,3 +85,7 @@ footer.site a { color: var(--ink-soft); }
   .steps li { padding-left: 54px; }
   .btn { width: 100%; text-align: center; }
 }
+
+/* Design pages */
+.hero-img { margin: 6px 0 20px; background: #fbf8f3; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.hero-img img { width: 100%; height: auto; }
