@@ -2,6 +2,7 @@
 # Generates one page source per catalogue design (tools/pages/designs/*.sh) from tools/designs.tsv.
 # Run automatically by tools/build-pages.sh. Edit designs.tsv, not the generated files.
 set -euo pipefail
+IMG_V="${IMG_V:-20261202}"
 cd "$(dirname "$0")/.."
 OUT="tools/pages/designs"
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -57,7 +58,7 @@ MAIN_H="$h"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design $code – $name from your catalogue. Please send me a quote."
 LEAD="$desc ${LABEL[$k]} design <strong>$code</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/$k-$n.jpg" width="$w" height="$h" alt="$name, FurniSwap ${LABEL[$k],,} design $code" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/$k-$n.jpg?v=$IMG_V" width="$w" height="$h" alt="$name, FurniSwap ${LABEL[$k],,} design $code" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=\$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

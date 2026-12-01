@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B06 – Storage Bed from your catalogue. Please send me a quote."
 LEAD="Lift-up base with hidden storage underneath. Bed design <strong>B06</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-06.jpg" width="1229" height="768" alt="Storage Bed, FurniSwap bed design B06" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-06.jpg?v=20261202" width="1229" height="768" alt="Storage Bed, FurniSwap bed design B06" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

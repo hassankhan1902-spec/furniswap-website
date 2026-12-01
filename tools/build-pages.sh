@@ -7,6 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SITE="https://furniswap.pk"
+# Bump this whenever a catalogue photo changes, so browsers fetch the new file instead of a saved copy.
+export IMG_V="20261202"
 WA_NUM="923181955181"
 
 esc() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }
@@ -44,7 +46,7 @@ build() {
     first_img="$SITE/catalogue/img/${IMAGES[0]%%|*}"
     imgs='<div class="gallery">'
     for it in "${IMAGES[@]}"; do
-      imgs+="<figure><img src=\"/catalogue/img/${it%%|*}\" alt=\"$(esc "${it#*|}")\" loading=\"lazy\" decoding=\"async\"><figcaption>$(esc "${it#*|}")</figcaption></figure>"
+      imgs+="<figure><img src=\"/catalogue/img/${it%%|*}?v=$IMG_V\" alt=\"$(esc "${it#*|}")\" loading=\"lazy\" decoding=\"async\"><figcaption>$(esc "${it#*|}")</figcaption></figure>"
     done
     imgs+='</div>'
   fi
