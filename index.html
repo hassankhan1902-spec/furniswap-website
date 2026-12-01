@@ -9203,6 +9203,9 @@ function chatOnWhatsAppAboutItem(id, name) {
 
 // 8. ADMIN DASHBOARD & STORE MANAGER CONTROLLER
 function openAdminPortal() {
+  // The old passcode panel is switched off: the team signs in at /admin with an email code.
+  window.location.href = '/admin';
+  return;
   const modal = document.getElementById('adminModal');
   const gate = document.getElementById('adminAuthGate');
   const main = document.getElementById('adminMainInterface');
@@ -9240,7 +9243,7 @@ function handleAdminPasscodeSubmit(e) {
     document.getElementById('adminMainInterface').style.display = 'flex';
     refreshAdminDashboard();
   } else {
-    alert('This old admin panel is switched off. Please use the /admin page.');
+    window.location.href = '/admin';
   }
 }
 
