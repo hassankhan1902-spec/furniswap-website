@@ -99,3 +99,13 @@ footer.site a { color: var(--ink-soft); }
 .swatch.active { box-shadow: 0 0 0 2.5px var(--terra); }
 .swatch:focus-visible { outline: 2px solid var(--terra); outline-offset: 3px; }
 .colour-note { margin: 10px 0 0; font-size: 13px; color: #6b6b6b; }
+
+/* Short, direct answer at the top of a page (for Google snippets and AI answers) */
+.answer { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--terra); border-radius: 12px; padding: 14px 18px; margin: 0 0 8px; }
+
+/* WhatsApp button that stays on screen on phones */
+.wa-sticky { display: none; }
+@media (max-width: 700px) {
+  .wa-sticky { display: flex; align-items: center; justify-content: center; position: fixed; left: 16px; right: 16px; bottom: 14px; z-index: 20; background: #25D366; color: #fff; font-weight: 700; text-decoration: none; padding: 13px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+  footer.site { padding-bottom: 84px; }
+}

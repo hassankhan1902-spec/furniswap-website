@@ -11,6 +11,8 @@ IMAGES=(
   "bed-02.jpg|Arched Upholstered Bed (design B02)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Short answer:</strong> if you are buying new furniture anyway, exchanging is usually easier than selling. Instead of listing on OLX, bargaining and letting buyers into your home, you send photos to FurniSwap, get a swap credit in about 30 minutes, and it comes off a new made-to-order piece. We take the old furniture away on delivery day.</p>
+
 <h2>Selling online vs. swapping with FurniSwap</h2>
 <div class="table-wrap">
 <table class="compare">

@@ -13,6 +13,8 @@ IMAGES=(
   "sofa-06.jpg|Mid-Century Modern sofa (design S06)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Short answer:</strong> yes, you can exchange your old sofa for a new one in Islamabad and Rawalpindi. FurniSwap values your old sofa from WhatsApp photos, deducts that swap credit from the price of a new made-to-order sofa or L-shape, and takes the old sofa away when the new one is delivered and set up.</p>
+
 <h2>Sofa styles you can swap into</h2>
 <p>Our catalogue includes 6 modern sofas and 10 L-shape sofas, all made to order in our workshop:</p>
 <ul>

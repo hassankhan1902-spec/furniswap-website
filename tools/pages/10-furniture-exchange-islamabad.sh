@@ -12,6 +12,8 @@ IMAGES=(
   "dining-02.jpg|Marble Top Dining Set (design D02)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Short answer:</strong> yes, you can exchange old furniture for new anywhere in Islamabad. Send photos of your old sofa, bed or dining set on WhatsApp, get a free swap credit (usually within 30 minutes), choose a made-to-order design, and FurniSwap delivers the new furniture and takes the old away in one visit, with Rs. 0 delivery.</p>
+
 <h2>How a furniture exchange works in Islamabad</h2>
 <ol class="steps">
   <li><strong>Send photos.</strong> Share 3 to 4 clear pictures of your old sofa, bed or dining set on WhatsApp, or upload them on our website. We review the condition and send you a fair swap credit, usually within 30 minutes.</li>

@@ -10,6 +10,14 @@ SITE="https://furniswap.pk"
 # Bump this whenever a catalogue photo changes, so browsers fetch the new file instead of a saved copy.
 export IMG_V="20261206"
 WA_NUM="923181955181"
+# Microsoft Clarity project ID (heatmaps and session recordings). Leave empty to leave Clarity off.
+CLARITY_ID="zmrr7ueqyv"
+# llms.txt entries, collected while the pages are built
+declare -A LLMS=( [service]="" [hub]="" [guide]="" [design]="" )
+clarity_snippet() {
+  [[ -z "$CLARITY_ID" ]] && return 0
+  printf '%s' "<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src=\"https://www.clarity.ms/tag/\"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,\"clarity\",\"script\",\"$CLARITY_ID\");</script>"
+}
 
 esc() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }
 urlenc() { local s="$1" out="" c i; for ((i=0;i<${#s};i++)); do c="${s:i:1}"; case "$c" in [a-zA-Z0-9.~_-]) out+="$c";; ' ') out+="%20";; *) out+=$(printf '%%%02X' "'$c");; esac; done; printf '%s' "$out"; }
@@ -19,6 +27,7 @@ FOOTER_LINKS='
   <a href="/">Home</a>
   <a href="/furniture-exchange-islamabad">Furniture exchange Islamabad</a>
   <a href="/furniture-exchange-rawalpindi">Furniture exchange Rawalpindi</a>
+  <a href="/how-furniture-exchange-works">How furniture exchange works</a>
   <a href="/sell-old-furniture-islamabad">Sell old furniture</a>
   <a href="/sofa-exchange">Sofa exchange</a>
   <a href="/bed-exchange">Bed exchange</a>
@@ -38,7 +47,10 @@ build() {
   # URL_PATH overrides the public path (e.g. guides/index.html is served at /guides/)
   local url="$SITE/${URL_PATH-$SLUG}" out="$SLUG.html"
   mkdir -p "$(dirname "$out")"
-  local wa="https://wa.me/$WA_NUM?text=$(urlenc "$WA_TEXT")"
+  # The "(from: …)" tag tells the team which page each WhatsApp lead came from
+  local page_tag="${URL_PATH-$SLUG}"; page_tag="${page_tag%/index}"; page_tag="${page_tag%/}"
+  local wa="https://wa.me/$WA_NUM?text=$(urlenc "$WA_TEXT (from: $page_tag)")"
+  LLMS[$KIND]+="- [$H1]($url): $DESC"$'\n'
 
   # --- images
   local imgs="" first_img="$SITE/resources/og-image.jpg"
@@ -130,11 +142,12 @@ build() {
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/resources/landing.css?v=$IMG_V">
   <script type="application/ld+json">$ld</script>
+  $(clarity_snippet)
 </head>
 <body>
   <header class="top">
     <div class="inner">
-      <a href="/" aria-label="FurniSwap home"><img src="/resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap" width="155" height="35"></a>
+      <a href="/" aria-label="FurniSwap home"><img src="/resources/logo-horizontal-sm.png" alt="FurniSwap" width="442" height="100"></a>
       <nav><a href="/furniswap-catalogue">Designs</a><a href="/guides/">Guides</a><a class="wa" href="$wa" target="_blank" rel="noopener">WhatsApp</a></nav>
     </div>
   </header>
@@ -164,6 +177,7 @@ $BODY
     </nav>
     <p>&copy; 2026 FurniSwap Pakistan &middot; Islamabad &amp; Rawalpindi &middot; 0318 1955181</p>
   </footer>
+  <a class="wa-sticky" href="$wa" target="_blank" rel="noopener" aria-label="Chat with FurniSwap on WhatsApp">WhatsApp us</a>
 </body>
 </html>
 EOF
@@ -172,3 +186,28 @@ EOF
 
 bash tools/gen-designs.sh
 for f in tools/pages/*.sh tools/pages/designs/*.sh; do build "$f"; done
+
+# llms.txt: a plain-text map of the site for AI assistants (https://llmstxt.org)
+{
+  cat tools/llms-header.md
+  printf '
+## Service pages
+
+%s' "${LLMS[service]}"
+  printf '
+## Guides
+
+%s%s' "${LLMS[hub]}" "${LLMS[guide]}"
+  printf '
+## Designs (made to order, price on request)
+
+%s' "${LLMS[design]}"
+  printf '
+## Other pages
+
+- [Catalogue of all designs](%s/furniswap-catalogue)
+- [Swap credit calculator](%s/furniswap-calculator)
+- [Privacy policy](%s/privacy)
+' "$SITE" "$SITE" "$SITE"
+} > llms.txt
+echo "built llms.txt"

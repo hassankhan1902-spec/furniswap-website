@@ -12,6 +12,8 @@ IMAGES=(
   "bed-04.jpg|Box Tufted Bed (design B04)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Mukhtasar jawab:</strong> jee haan. Apne purane sofa, bed ya dining set ki 3 se 4 tasveerein WhatsApp par bhejein. FurniSwap aam tor par 30 minute mein swap credit bata deta hai, jo naye made-to-order furniture ki qeemat se minus hota hai. Delivery wale din naya furniture lag jata hai aur purana usi visit mein utha liya jata hai.</p>
+
 <h2>Kaise kaam karta hai?</h2>
 <ol class="steps">
   <li><strong>Tasveerein bhejein.</strong> Apne purane furniture ki 3 se 4 saaf tasveerein WhatsApp par 0318 1955181 par bhejein. Aksar 30 minute ke andar hum aap ko swap credit bata dete hain.</li>

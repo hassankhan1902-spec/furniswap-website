@@ -12,6 +12,8 @@ IMAGES=(
   "bed-03.jpg|Floating Platform Bed (design B03)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Short answer:</strong> yes, you can exchange your old bed for a new one in Islamabad and Rawalpindi. Send photos of the old bed on WhatsApp, get a free swap credit, and it is deducted from the price of a new made-to-order bed. We assemble the new bed and take the old one away in the same visit.</p>
+
 <h2>10 bed designs to choose from</h2>
 <ul>
   <li><strong>Upholstered beds:</strong> Channel Tufted, Arched Upholstered, Box Tufted and Wingback.</li>

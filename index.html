@@ -47,7 +47,22 @@
         "priceRange": "PKR",
         "currenciesAccepted": "PKR",
         "paymentAccepted": "Cash, Credit Card, Debit Card, Bank Transfer",
-        "address": { "@type": "PostalAddress", "addressLocality": "Rawalpindi", "addressRegion": "Punjab", "addressCountry": "PK" },
+        "address": { "@type": "PostalAddress", "addressLocality": "Islamabad", "addressRegion": "Islamabad Capital Territory", "addressCountry": "PK" },
+        "openingHoursSpecification": [{ "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "10:00", "closes": "20:00" }],
+        "slogan": "Swap the old. Design the new.",
+        "knowsAbout": ["Furniture exchange", "Old furniture valuation", "Custom-made sofas", "L-shape sofas", "Beds", "Dining sets", "Sheesham wood furniture", "Furniture delivery and assembly in Islamabad and Rawalpindi"],
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "FurniSwap designs",
+          "url": "https://furniswap.pk/furniswap-catalogue",
+          "itemListElement": [
+            { "@type": "OfferCatalog", "name": "Modern sofas" },
+            { "@type": "OfferCatalog", "name": "L-shape sofas" },
+            { "@type": "OfferCatalog", "name": "Beds" },
+            { "@type": "OfferCatalog", "name": "Dining sets" },
+            { "@type": "OfferCatalog", "name": "Wardrobes, TV units, tables and storage" }
+          ]
+        },
         "areaServed": [
           { "@type": "City", "name": "Islamabad" },
           { "@type": "City", "name": "Rawalpindi" },
@@ -3255,6 +3270,9 @@
       font-style: italic;
       margin-bottom: 24px;
     }
+    .promise-num { font-family: var(--font-heading); font-size: 30px; font-weight: 700; color: var(--terracotta); line-height: 1; margin-bottom: 14px; }
+    .promise-title { font-family: var(--font-heading); font-size: 24px; font-weight: 700; color: var(--slate-800); margin: 0 0 10px; line-height: 1.2; }
+    .review-quote.promise-text { font-family: var(--font-body); font-style: normal; font-size: 16px; margin-bottom: 0; }
     .reviewer-meta {
       display: flex;
       align-items: center;
@@ -5284,6 +5302,12 @@
       max-width: 840px;
       margin: 0 auto;
     }
+    .facts-box { margin-top: 40px; background: #FFFFFF; border: 1px solid var(--border-light); border-radius: 18px; padding: 24px 22px; }
+    .facts-title { font-family: var(--font-heading); font-size: 26px; margin: 0 0 12px; color: var(--slate-800); }
+    .facts-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .facts-table th, .facts-table td { text-align: start; vertical-align: top; padding: 10px 8px; border-top: 1px solid var(--border-light); }
+    .facts-table th { width: 34%; font-weight: 700; color: var(--slate-800); }
+    @media (max-width: 560px) { .facts-table th, .facts-table td { display: block; width: auto; } .facts-table td { border-top: 0; padding-top: 0; } }
     .faq-item {
       background: #FFFFFF;
       border: 1px solid var(--border-light);
@@ -5417,6 +5441,8 @@
     }
     .seo-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   </style>
+  <!-- Microsoft Clarity: anonymous heatmaps and session recordings -->
+  <script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zmrr7ueqyv");</script>
 </head>
 <body>
 
@@ -5442,7 +5468,7 @@
         <li><a href="#how" class="nav-link" data-i18n="nav_how">How It Works</a></li>
         <li><a href="#catalogue" class="nav-link" data-i18n="nav_catalogue">Collection</a></li>
         <li><a href="#why-us" class="nav-link" data-i18n="nav_why">Why FurniSwap</a></li>
-        <li><a href="#reviews" class="nav-link" data-i18n="nav_reviews">Customer Stories</a></li>
+        <li><a href="#reviews" class="nav-link" data-i18n="nav_reviews">Our Promise</a></li>
         <li><a href="#faq" class="nav-link" data-i18n="nav_faq">FAQs</a></li>
       </ul>
 
@@ -5496,7 +5522,7 @@
         <a href="#photo-quote" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_photo_quote">Photo Quote</a>
         <a href="#catalogue" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_catalogue">Furniture Collection</a>
         <a href="#why-us" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_why">Why FurniSwap</a>
-        <a href="#reviews" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_reviews">Customer Stories</a>
+        <a href="#reviews" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_reviews">Our Promise</a>
         <a href="#faq" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_faq">FAQs</a>
         <a href="#account" class="drawer-nav-link" id="drawerAccountLink" onclick="closeDrawer(); openCustomerPortal(); return false;">👤 My Account</a>
       </div>
@@ -5537,8 +5563,8 @@
           </div>
 
           <div class="hero-trust-clean">
-            <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-            <span data-i18n="hero_review">4.9/5 stars from 200+ local homes across Islamabad &amp; Rawalpindi</span>
+            <span class="stars" aria-hidden="true">&#10003;</span>
+            <span data-i18n="hero_review">Free valuation in about 30 minutes &middot; 1-year warranty &middot; Rs. 0 delivery</span>
           </div>
         </div>
 
@@ -5873,66 +5899,43 @@
   </section>
 
   <!-- -------------------------------------------------------------
-       VERIFIED CUSTOMER REVIEWS
+       OUR PROMISE (real Google reviews will replace this once they come in)
        ------------------------------------------------------------- -->
   <section class="section-py reviews-section" id="reviews">
     <div class="container">
       <div class="section-header">
-        <span class="section-tag" data-i18n="rev_tag">Happy Customers</span>
-        <h2 class="section-title" data-i18n="rev_title">Loved by families in <em>Islamabad &amp; Rawalpindi</em></h2>
+        <span class="section-tag" data-i18n="rev_tag">Our Promise</span>
+        <h2 class="section-title" data-i18n="rev_title">What every <em>FurniSwap customer</em> gets</h2>
         <p class="section-desc" data-i18n="rev_desc">
-          Real experiences from families who traded their old furniture for beautiful new setups.
+          No made-up star ratings: just what we commit to on every swap. Swapped with us? A review on Google helps other families find us.
         </p>
       </div>
 
       <div class="reviews-grid">
         <div class="review-card">
           <div>
-            <div class="review-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p class="review-quote" data-i18n="rev_q1">
-              &ldquo;I put my old sofa on OLX for 3 weeks and only received very low offers from time-wasters. FurniSwap checked my photos on WhatsApp, gave me a fair price in 30 minutes, and delivered my new sofa in just 2 days. Very smooth and easy!&rdquo;
-            </p>
-          </div>
-          <div class="reviewer-meta">
-            <div class="reviewer-avatar">AR</div>
-            <div>
-              <div class="reviewer-name">Ahmed R.</div>
-              <div class="reviewer-loc" data-i18n="rev_loc1">F-8/3, Islamabad &middot; Living Room Sofa Swap</div>
-            </div>
+            <div class="promise-num" aria-hidden="true">01</div>
+            <h3 class="promise-title" data-i18n="rev_h1">A fair price in about 30 minutes</h3>
+            <p class="review-quote promise-text" data-i18n="rev_q1">Send 3 to 4 photos on WhatsApp. We reply with your swap credit, usually within 30 minutes. It is free, with no obligation.</p>
           </div>
         </div>
 
         <div class="review-card">
           <div>
-            <div class="review-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p class="review-quote" data-i18n="rev_q2">
-              &ldquo;We moved into a new house in DHA Phase 2 and wanted to replace our old bed and dining table. FurniSwap delivered our new furniture and loaded the old pieces into the same van without any trouble. Completely tension-free!&rdquo;
-            </p>
-          </div>
-          <div class="reviewer-meta">
-            <div class="reviewer-avatar">SM</div>
-            <div>
-              <div class="reviewer-name">Sara M.</div>
-              <div class="reviewer-loc" data-i18n="rev_loc2">DHA Phase 2, Islamabad &middot; Bedroom &amp; Dining Swap</div>
-            </div>
+            <div class="promise-num" aria-hidden="true">02</div>
+            <h3 class="promise-title" data-i18n="rev_h2">One visit, no strangers at your door</h3>
+            <p class="review-quote promise-text" data-i18n="rev_q2">We deliver and assemble your new furniture and take the old pieces away in the same visit. No OLX buyers coming to your home.</p>
           </div>
         </div>
 
         <div class="review-card">
           <div>
-            <div class="review-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p class="review-quote" data-i18n="rev_q3">
-              &ldquo;The exchange discount was very fair! The amount I paid was way less than buying everything brand new from a shop. Their team assembled the whole bed set in a few hours without leaving any mess behind.&rdquo;
-            </p>
-          </div>
-          <div class="reviewer-meta">
-            <div class="reviewer-avatar">UK</div>
-            <div>
-              <div class="reviewer-name">Usman K.</div>
-              <div class="reviewer-loc" data-i18n="rev_loc3">Bahria Town Phase 7, Rawalpindi &middot; Master Bedroom Swap</div>
-            </div>
+            <div class="promise-num" aria-hidden="true">03</div>
+            <h3 class="promise-title" data-i18n="rev_h3">Made to order, with a 1-year warranty</h3>
+            <p class="review-quote promise-text" data-i18n="rev_q3">Solid Acacia or Sheesham wood frames built for your room, with Rs. 0 delivery and assembly in Islamabad and Rawalpindi.</p>
           </div>
         </div>
+
       </div>
     </div>
   </section>
@@ -6021,6 +6024,23 @@
       <div class="faq-direct-callout">
         Have a specific question not listed here? <a href="https://wa.me/923181955181?text=Hi%20FurniSwap!%20I%20have%20a%20question%20about%20swapping%20furniture." target="_blank" rel="noopener">Chat directly with our team on WhatsApp &rarr;</a>
       </div>
+
+      <div class="facts-box" id="at-a-glance">
+        <h3 class="facts-title" data-i18n="facts_title">FurniSwap at a glance</h3>
+        <table class="facts-table">
+          <tbody>
+            <tr><th scope="row" data-i18n="facts_area_l">Service area</th><td data-i18n="facts_area_v">Islamabad and Rawalpindi, including DHA, Bahria Town, Gulberg Greens and the main sectors</td></tr>
+            <tr><th scope="row" data-i18n="facts_takein_l">What we take in</th><td data-i18n="facts_takein_v">Sofas, L-shape sofas, beds, dining sets, wardrobes and other household furniture</td></tr>
+            <tr><th scope="row" data-i18n="facts_valuation_l">Valuation</th><td data-i18n="facts_valuation_v">Free, from WhatsApp photos, usually within 30 minutes, with no obligation</td></tr>
+            <tr><th scope="row" data-i18n="facts_new_l">New furniture</th><td data-i18n="facts_new_v">Made to order on solid Acacia or Sheesham wood frames, in your size, fabric and finish</td></tr>
+            <tr><th scope="row" data-i18n="facts_price_l">Price</th><td data-i18n="facts_price_v">On request for each design; your swap credit is deducted from it</td></tr>
+            <tr><th scope="row" data-i18n="facts_delivery_l">Delivery and assembly</th><td data-i18n="facts_delivery_v">Rs. 0 in Islamabad and Rawalpindi; old furniture is collected in the same visit</td></tr>
+            <tr><th scope="row" data-i18n="facts_warranty_l">Warranty</th><td data-i18n="facts_warranty_v">1 year on new furniture</td></tr>
+            <tr><th scope="row" data-i18n="facts_hours_l">Hours</th><td data-i18n="facts_hours_v">Monday to Saturday, 10am to 8pm</td></tr>
+            <tr><th scope="row" data-i18n="facts_contact_l">Contact</th><td data-i18n="facts_contact_v">WhatsApp or call 0318 1955181</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -6074,6 +6094,7 @@
             <li><a href="#catalogue" data-i18n="nav_catalogue">Furniture Collection</a></li>
             <li><a href="furniswap-catalogue" data-i18n="footer_designs">All 46 Designs</a></li>
             <li><a href="sofa-exchange" data-i18n="footer_sofa_x">Sofa Exchange</a> &middot; <a href="bed-exchange" data-i18n="footer_bed_x">Beds</a> &middot; <a href="dining-table-exchange" data-i18n="footer_dining_x">Dining</a></li>
+            <li><a href="how-furniture-exchange-works" data-i18n="footer_how_x">How Furniture Exchange Works</a></li>
             <li><a href="sell-old-furniture-islamabad" data-i18n="footer_sell_old">Sell Old Furniture</a></li>
             <li><a href="purana-furniture" data-i18n="footer_purana">Purana Furniture Dein</a></li>
             <li><a href="guides/" data-i18n="footer_guides">Furniture Guides</a></li>
@@ -6660,7 +6681,7 @@
       nav_catalogue: { en: 'Catalogue', ur: 'نیا فرنیچر کلیکشن' },
       nav_artisans: { en: 'Master Artisans', ur: 'استاد کاریگر' },
       nav_why: { en: 'Why FurniSwap', ur: 'ہمیں کیوں منتخب کریں' },
-      nav_reviews: { en: 'Reviews', ur: 'صارفین کی رائے' },
+      nav_reviews: { en: 'Our Promise', ur: 'ہمارا وعدہ' },
       nav_faq: { en: 'FAQ', ur: 'عام سوالات' },
       nav_wa: { en: 'WhatsApp Quote', ur: 'واٹس ایپ' },
       nav_wa_btn: { en: 'Chat on WhatsApp', ur: 'واٹس ایپ پر رابطہ کریں' },
@@ -6690,11 +6711,7 @@
       trust_chip_1: { en: 'Transparent Swap Credit', ur: 'شفاف سویپ کریڈٹ' },
       trust_chip_2: { en: 'Bespoke Made-to-Order', ur: 'آرڈر پر تیار شدہ' },
       trust_chip_3: { en: '1-Trip Delivery &amp; Collection', ur: 'سنگل ٹرپ ڈیلیوری و کلیکشن' },
-      hero_review: { en: '4.9/5 stars from 200+ local homes across Islamabad &amp; Rawalpindi', ur: 'اسلام آباد اور راولپنڈی کے 200+ مطمئن گھرانوں کی جانب سے 4.9/5 ریٹنگ' },
-      hero_review_line: {
-        en: 'Over <strong>200+ local families</strong> upgraded this month',
-        ur: 'اس ماہ اسلام آباد اور راولپنڈی کی <strong>200 سے زائد فیملیز</strong> نے اپنا فرنیچر اپگریڈ کیا'
-      },
+      hero_review: { en: 'Free valuation in about 30 minutes &middot; 1-year warranty &middot; Rs. 0 delivery', ur: 'مفت ویلیوایشن تقریباً 30 منٹ میں &middot; 1 سالہ وارنٹی &middot; ڈیلیوری بالکل مفت' },
 
       trans_pill_after: { en: 'AFTER &bull; Brand-New FurniSwap', ur: 'بعد میں &bull; شاندار نیا فرنیچر' },
       trans_callout_after: { en: 'Brand-new modular sofa &bull; Fluted table', ur: 'نیا ماڈیولر صوفہ &bull; خوبصورت سنٹر ٹیبل' },
@@ -6941,6 +6958,7 @@
       footer_sofa_x: { en: 'Sofa Exchange', ur: 'صوفہ ایکسچینج' },
       footer_bed_x: { en: 'Beds', ur: 'بیڈ' },
       footer_dining_x: { en: 'Dining', ur: 'ڈائننگ' },
+      footer_how_x: { en: 'How Furniture Exchange Works', ur: 'ÙØ±ÙÛÚØ± Ø§ÛÚ©Ø³ÚÛÙØ¬ Ú©ÛØ³Û ÛÙØªØ§ ÛÛ' },
       footer_sell_old: { en: 'Sell Old Furniture', ur: 'پرانا فرنیچر بیچیں' },
       footer_purana: { en: 'Purana Furniture Dein', ur: 'پرانا فرنیچر دیں، نیا لیں' },
       footer_guides: { en: 'Furniture Guides', ur: 'فرنیچر گائیڈز' },
@@ -7108,27 +7126,18 @@
       },
       fs_card2_perk: { en: '&#10003; 1-Year Warranty on New Items &nbsp;&middot;&nbsp; &#10003; Thorough Quality Check', ur: '&#10003; نئے سامان کی 1 سالہ تحریری وارنٹی &nbsp;&middot;&nbsp; &#10003; ہر طرح سے مصدقہ معیار' },
 
-      rev_tag: { en: 'Happy Customers', ur: 'مطمئن صارفین' },
-      rev_title: { en: 'Loved by families in <em>Islamabad &amp; Rawalpindi</em>', ur: 'اسلام آباد اور راولپنڈی کی <em>معزز فیملیز کا اعتماد</em>' },
+      rev_tag: { en: 'Our Promise', ur: 'ہمارا وعدہ' },
+      rev_title: { en: 'What every <em>FurniSwap customer</em> gets', ur: 'ہر <em>فرنی سواپ کسٹمر</em> کو کیا ملتا ہے' },
       rev_desc: {
-        en: 'Read real experiences from families who traded their old furniture for beautiful new setups.',
-        ur: 'ان حقیقی فیملیز کے تاثرات پڑھیں جنہوں نے بغیر کسی پریشانی کے اپنا پرانا فرنیچر تبدیل کیا۔'
+        en: 'No made-up star ratings: just what we commit to on every swap. Swapped with us? A review on Google helps other families find us.',
+        ur: 'کوئی بناوٹی ریٹنگ نہیں، صرف وہ وعدے جو ہم ہر ایکسچینج پر نبھاتے ہیں۔ ہم سے فرنیچر تبدیل کیا ہے؟ گوگل پر آپ کا ریویو دوسری فیملیز کی رہنمائی کرے گا۔'
       },
-      rev_q1: {
-        en: '&ldquo;I put my old sofa on OLX for 3 weeks and only received very low offers from time-wasters. FurniSwap checked my photos on WhatsApp, gave me a fair price in 30 minutes, and delivered my new sofa in just 2 days. Very smooth and easy!&rdquo;',
-        ur: '&ldquo;میں نے اپنا پرانا صوفہ تین ہفتے او ایل ایکس پر لگائے رکھا مگر صرف فضول آفرز ملیں۔ فرنی سواپ نے واٹس ایپ پر تصاویر دیکھ کر 30 منٹ میں بہترین قیمت دی اور دو دن میں نیا صوفہ پہنچا دیا۔ نہایت آسان اور قابلِ اعتماد طریقہ!&rdquo;'
-      },
-      rev_loc1: { en: 'F-8/3, Islamabad &middot; Living Room Sofa Swap', ur: 'ایف ایٹ تھری، اسلام آباد &middot; صوفہ سیٹ کی تبدیلی' },
-      rev_q2: {
-        en: '&ldquo;We moved into a new house in DHA Phase 2 and wanted to replace our old bed and dining table. FurniSwap delivered our new furniture and loaded the old pieces into the same van without any trouble. Completely tension-free!&rdquo;',
-        ur: '&ldquo;ہم نے ڈی ایچ اے فیز 2 میں نئے گھر شفٹ ہوتے ہوئے پرانا بیڈ اور ڈائننگ تبدیل کرنا چاہا۔ فرنی سواپ کی وین نیا سامان لے کر آئی اور اسی چکر میں پرانا فرنیچر لے گئی، ہمیں بالکل بھی زحمت نہیں ہوئی۔&rdquo;'
-      },
-      rev_loc2: { en: 'DHA Phase 2, Islamabad &middot; Bedroom &amp; Dining Swap', ur: 'ڈی ایچ اے فیز 2، اسلام آباد &middot; بیڈ اور ڈائننگ ایکسچینج' },
-      rev_q3: {
-        en: '&ldquo;The exchange discount was very fair! The amount I paid was way less than buying everything brand new from a shop. Their team assembled the whole bed set in a few hours without leaving any mess behind.&rdquo;',
-        ur: '&ldquo;پرانے سامان کا ڈسکاؤنٹ واقعی بہت شاندار تھا! نئی دکانوں سے نیا فرنیچر لینے کے مقابلے میں میرے ہزاروں روپے بچ گئے۔ ان کی ٹیم نے بیڈ روم سیٹ بااخلاق انداز میں چند گھنٹوں میں فٹ کر دیا۔&rdquo;'
-      },
-      rev_loc3: { en: 'Bahria Town Phase 7, Rawalpindi &middot; Master Bedroom Swap', ur: 'بحریہ ٹاؤن فیز 7، راولپنڈی &middot; ماسٹر بیڈ روم کی تبدیلی' },
+      rev_h1: { en: 'A fair price in about 30 minutes', ur: 'تقریباً 30 منٹ میں مناسب قیمت' },
+      rev_q1: { en: 'Send 3 to 4 photos on WhatsApp. We reply with your swap credit, usually within 30 minutes. It is free, with no obligation.', ur: 'واٹس ایپ پر 3 سے 4 تصاویر بھیجیں۔ ہم عموماً 30 منٹ میں آپ کا سویپ کریڈٹ بتا دیتے ہیں، بالکل مفت اور بغیر کسی پابندی کے۔' },
+      rev_h2: { en: 'One visit, no strangers at your door', ur: 'ایک ہی وزٹ، گھر پر کوئی اجنبی نہیں' },
+      rev_q2: { en: 'We deliver and assemble your new furniture and take the old pieces away in the same visit. No OLX buyers coming to your home.', ur: 'ہم ایک ہی وزٹ میں نیا فرنیچر پہنچا کر فٹ کرتے ہیں اور پرانا فرنیچر ساتھ لے جاتے ہیں۔ گھر پر او ایل ایکس کے خریداروں کا کوئی جھنجھٹ نہیں۔' },
+      rev_h3: { en: 'Made to order, with a 1-year warranty', ur: 'آرڈر پر تیار، 1 سالہ وارنٹی کے ساتھ' },
+      rev_q3: { en: 'Solid Acacia or Sheesham wood frames built for your room, with Rs. 0 delivery and assembly in Islamabad and Rawalpindi.', ur: 'آپ کے کمرے کے مطابق ٹھوس اکیشیا یا شیشم کی لکڑی کا فریم، اسلام آباد اور راولپنڈی میں مفت ڈیلیوری اور فٹنگ کے ساتھ۔' },
 
       faq_tag: { en: 'Got Questions?', ur: 'آپ کے سوالات' },
       faq_title: { en: 'Simple answers to <em>common questions</em>', ur: 'عام سوالات کے <em>سادہ اور واضح جوابات</em>' },
@@ -7136,6 +7145,26 @@
         en: 'Here is everything you need to know about how swapping your furniture works.',
         ur: 'فرنیچر ایکسچینج کا عمل کس طرح کام کرتا ہے؟ تمام تفصیلات یہاں ملاحظہ فرمائیں۔'
       },
+      facts_title: { en: 'FurniSwap at a glance', ur: 'فرنی سواپ ایک نظر میں' },
+      facts_area_l: { en: 'Service area', ur: 'سروس ایریا' },
+      facts_area_v: { en: 'Islamabad and Rawalpindi, including DHA, Bahria Town, Gulberg Greens and the main sectors', ur: 'اسلام آباد اور راولپنڈی، بشمول ڈی ایچ اے، بحریہ ٹاؤن، گلبرگ گرینز اور تمام بڑے سیکٹرز' },
+      facts_takein_l: { en: 'What we take in', ur: 'ہم کیا لیتے ہیں' },
+      facts_takein_v: { en: 'Sofas, L-shape sofas, beds, dining sets, wardrobes and other household furniture', ur: 'صوفے، ایل شیپ صوفے، بیڈ، ڈائننگ سیٹ، الماریاں اور گھر کا دیگر فرنیچر' },
+      facts_valuation_l: { en: 'Valuation', ur: 'ویلیوایشن' },
+      facts_valuation_v: { en: 'Free, from WhatsApp photos, usually within 30 minutes, with no obligation', ur: 'مفت، واٹس ایپ تصاویر سے، عموماً 30 منٹ میں، بغیر کسی پابندی کے' },
+      facts_new_l: { en: 'New furniture', ur: 'نیا فرنیچر' },
+      facts_new_v: { en: 'Made to order on solid Acacia or Sheesham wood frames, in your size, fabric and finish', ur: 'آرڈر پر تیار، ٹھوس اکیشیا یا شیشم کی لکڑی کے فریم، آپ کی پسند کے سائز، کپڑے اور فنش میں' },
+      facts_price_l: { en: 'Price', ur: 'قیمت' },
+      facts_price_v: { en: 'On request for each design; your swap credit is deducted from it', ur: 'ہر ڈیزائن کی قیمت درخواست پر؛ آپ کا سویپ کریڈٹ اس میں سے منہا کیا جاتا ہے' },
+      facts_delivery_l: { en: 'Delivery and assembly', ur: 'ڈیلیوری اور فٹنگ' },
+      facts_delivery_v: { en: 'Rs. 0 in Islamabad and Rawalpindi; old furniture is collected in the same visit', ur: 'اسلام آباد اور راولپنڈی میں مفت؛ پرانا فرنیچر اسی وزٹ میں اٹھا لیا جاتا ہے' },
+      facts_warranty_l: { en: 'Warranty', ur: 'وارنٹی' },
+      facts_warranty_v: { en: '1 year on new furniture', ur: 'نئے فرنیچر پر 1 سال' },
+      facts_hours_l: { en: 'Hours', ur: 'اوقات' },
+      facts_hours_v: { en: 'Monday to Saturday, 10am to 8pm', ur: 'پیر تا ہفتہ، صبح 10 سے رات 8 بجے تک' },
+      facts_contact_l: { en: 'Contact', ur: 'رابطہ' },
+      facts_contact_v: { en: 'WhatsApp or call 0318 1955181', ur: 'واٹس ایپ یا کال: 0318 1955181' },
+
       faq_help_title: { en: 'Want to talk directly?', ur: 'براہِ راست گفتگو کرنا چاہتے ہیں؟' },
       faq_help_desc: {
         en: 'Send photos of your old furniture to our WhatsApp number and get a quick estimate within 30 minutes.',

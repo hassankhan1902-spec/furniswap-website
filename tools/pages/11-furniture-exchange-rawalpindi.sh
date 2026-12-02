@@ -12,6 +12,8 @@ IMAGES=(
   "dining-01.jpg|Classic Wooden Dining Set (design D01)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Short answer:</strong> yes, FurniSwap exchanges old furniture for new across Rawalpindi, including DHA, Bahria Town and Gulberg Greens. Send photos on WhatsApp, get a free swap credit (usually within 30 minutes), and it comes off the price of new made-to-order furniture. The old pieces leave in the same visit as the new ones arrive.</p>
+
 <h2>Where we work in Rawalpindi</h2>
 <p>We cover the residential areas of Rawalpindi, including <strong>Bahria Town (Phases 1 to 8)</strong>, <strong>DHA (Phases 1, 2 and 5)</strong>, Gulberg Greens and Chaklala. If your area isn't listed, send your location on WhatsApp and we'll let you know.</p>
 

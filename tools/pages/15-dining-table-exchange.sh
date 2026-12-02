@@ -12,6 +12,8 @@ IMAGES=(
   "dining-03.jpg|Round Dining Set (design D03)"
 )
 BODY=$(cat <<'EOF'
+<p class="answer"><strong>Short answer:</strong> yes, you can exchange your old dining table and chairs for a new dining set in Islamabad and Rawalpindi. FurniSwap values the old set from WhatsApp photos, deducts the swap credit from a new made-to-order dining set, and takes the old one away on delivery day.</p>
+
 <h2>Dining sets for every home</h2>
 <ul>
   <li><strong>Marble-top and glass-top sets</strong> for a formal dining room.</li>
