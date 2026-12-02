@@ -14,7 +14,12 @@ CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L03 – Minimal Low-Profile L Sofa from your catalogue. Please send me a quote."
 LEAD="A grounded silhouette and deep seating make this design especially suited to minimalist spaces. L-Shape Sofa design <strong>FS-L03</strong>, made to order by FurniSwap."
 HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-03.jpg?v=20261204" width="1229" height="768" alt="Minimal Low-Profile L Sofa, FurniSwap l-shape sofa design FS-L03" fetchpriority="high"></figure>'
-IMAGES=()
+IMAGES=(
+  "lshape-03.jpg|Minimal Low-Profile L Sofa in cream / ivory"
+  "colours/lshape-03-taupe.jpg|Minimal Low-Profile L Sofa in taupe"
+  "colours/lshape-03-sage.jpg|Minimal Low-Profile L Sofa in sage green"
+  "colours/lshape-03-rust.jpg|Minimal Low-Profile L Sofa in terracotta"
+)
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
 <p>Open-plan apartments and minimalist interiors. The low profile keeps windows and wall art in view, so the corner sofa never dominates the room.</p>
@@ -39,6 +44,8 @@ BODY=$(cat <<'BODYEOF'
   <li><a href="/designs/fs-l06-walnut-accent-sectional">Walnut Accent Sectional</a> (FS-L06)</li>
 </ul>
 <p><a href="/furniswap-catalogue">See all 46 designs</a> or send us your own Pinterest reference.</p>
+<h2>Available colours</h2>
+<p>The Minimal Low-Profile L Sofa is shown below in each fabric colour. We confirm the exact shade with a fabric swatch before we start.</p>
 BODYEOF
 )
 FAQ=(

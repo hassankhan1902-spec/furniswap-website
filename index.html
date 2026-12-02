@@ -4335,6 +4335,14 @@
       height: 100%;
       object-fit: contain;
     }
+    .cust-colour-block { margin-bottom: 18px; }
+    .cust-colour-title { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--charcoal); margin-bottom: 10px; }
+    .cust-colour-title b { color: var(--terracotta); text-transform: none; letter-spacing: 0; margin-inline-start: 6px; }
+    .cust-swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+    .cust-swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--beige-border); cursor: pointer; padding: 0; transition: box-shadow .15s, transform .15s; }
+    .cust-swatch:hover { transform: scale(1.06); }
+    .cust-swatch.active { box-shadow: 0 0 0 3px var(--terracotta); }
+    .cust-colour-note { font-size: 11.5px; color: var(--charcoal-muted); margin-top: 10px; line-height: 1.5; }
     .customizer-spec-summary {
       background: var(--warm-cream-alt);
       border: 1px solid var(--beige-border);
@@ -6142,6 +6150,12 @@
 
         <!-- RIGHT: Options Selector -->
         <div>
+          <!-- Fabric colour (shown only for designs that have colour photos) -->
+          <div class="cust-colour-block" id="custColourBlock" hidden>
+            <div class="cust-colour-title"><span data-i18n="cust_colour_title">Fabric colour</span><b id="custColourName"></b></div>
+            <div class="cust-swatches" id="custColourSwatches" role="group" aria-label="Fabric colour"></div>
+            <div class="cust-colour-note" data-i18n="cust_colour_note">Each photo shows the sofa in that colour. We confirm the exact shade with a fabric swatch before we start.</div>
+          </div>
           <!-- Actions -->
           <div style="display:flex; gap:10px; margin-top:0; flex-wrap:wrap;">
             <button class="btn-primary" onclick="sendCustomPieceWhatsApp()" style="flex:1; justify-content:center;">
@@ -6805,6 +6819,8 @@
       foam_plush: { en: 'Cloud Soft Plush', ur: 'انتہائی نرم کلاؤڈ فوم' },
       cust_btn_apply: { en: 'Select for Swap Calculator &rarr;', ur: 'سوئیپ کیلکولیٹر میں منتخب کریں &larr;' },
       cust_btn_wa: { en: 'Enquire on WhatsApp', ur: 'واٹس ایپ پر رابطہ کریں' },
+      cust_colour_title: { en: 'Fabric colour', ur: 'کپڑے کا رنگ' },
+      cust_colour_note: { en: 'Each photo shows the sofa in that colour. We confirm the exact shade with a fabric swatch before we start.', ur: 'ہر تصویر میں صوفہ اسی رنگ میں دکھایا گیا ہے۔ کام شروع کرنے سے پہلے ہم کپڑے کے سواچ سے اصل شیڈ کی تصدیق کرتے ہیں۔' },
 
       auth_tab_login: { en: 'Sign In', ur: 'لاگ اِن' },
       auth_tab_register: { en: 'Create Account', ur: 'نیا اکاؤنٹ بنائیں' },
@@ -7304,10 +7320,32 @@
           roomLabel: col.label, roomLabel_ur: col.label_ur,
           sizes: 'Custom size', sizes_ur: 'کسٹم سائز',
           icon: col.icon,
-          image: `catalogue/img/${key}-${n}.jpg?v=20261204`
+          image: `catalogue/img/${key}-${n}.jpg?v=20261204`,
+          photoKey: `${key}-${n}`
         });
       });
     });
+
+    // Fabric colour choices. A design appears here once its colour photos exist in catalogue/img/colours/.
+    // The value is the colour the main photo already shows; the other colours load <photoKey>-<colour>.jpg.
+    const CATALOGUE_COLOURS = {
+      list: [
+        { id: 'cream', name: 'Cream / Ivory',  name_ur: 'کریم / آئیوری',            hex: '#EDE3D1' },
+        { id: 'taupe', name: 'Taupe',          name_ur: 'ٹوپ (خاکستری بھورا)',      hex: '#9A8878' },
+        { id: 'sage',  name: 'Sage Green',     name_ur: 'سیج گرین (ہلکا سبز)',      hex: '#9FB19B' },
+        { id: 'rust',  name: 'Terracotta',     name_ur: 'ٹیراکوٹا (زنگ نما سرخ)',   hex: '#B4562E' }
+      ],
+      native: {
+        'sofa-01': 'cream',
+        'lshape-03': 'cream'
+      }
+    };
+    function colourPhoto(item, colourId) {
+      const native = CATALOGUE_COLOURS.native[item.photoKey];
+      if (!native || colourId === native) return item.image;
+      const v = (item.image.match(/\?v=\d+/) || [''])[0];
+      return `catalogue/img/colours/${item.photoKey}-${colourId}.jpg${v}`;
+    }
 
     // FURNITURE CATALOGUE LOGIC
     let catFilter = { collection: 'all', room: 'all', tier: 'all' };
@@ -8502,6 +8540,7 @@ let customizerState = {
   fabric: 'linen',
   dim: 'standard',
   foam: 'medium',
+  colour: null,
   calculatedPrice: 60000
 };
 
@@ -8768,10 +8807,62 @@ function openCustomizerModal(itemId) {
   const imgWrap = document.getElementById('custModalImgWrap');
   if (imgWrap) imgWrap.style.setProperty('--photo', `url('${item.image || 'resources/photo-sofa.png'}')`);
 
+  renderColourPicker(item);
   recalculateCustomPrice();
 
   if (modal) modal.classList.add('open');
   document.body.style.overflow = 'hidden';
+}
+
+function colourLabel(c) {
+  return currentLang === 'ur' ? c.name_ur : c.name;
+}
+
+function renderColourPicker(item) {
+  const block = document.getElementById('custColourBlock');
+  const box = document.getElementById('custColourSwatches');
+  if (!block || !box) return;
+  const native = CATALOGUE_COLOURS.native[item.photoKey];
+  customizerState.colour = native || null;
+  if (!native) { block.hidden = true; box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  CATALOGUE_COLOURS.list.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cust-swatch' + (c.id === native ? ' active' : '');
+    b.style.background = c.hex;
+    b.dataset.colour = c.id;
+    b.title = colourLabel(c);
+    b.setAttribute('aria-label', colourLabel(c));
+    b.setAttribute('aria-pressed', c.id === native ? 'true' : 'false');
+    b.onclick = () => selectCustomizerColour(c.id);
+    box.appendChild(b);
+  });
+  block.hidden = false;
+  updateColourName();
+}
+
+function updateColourName() {
+  const c = CATALOGUE_COLOURS.list.find(x => x.id === customizerState.colour);
+  const el = document.getElementById('custColourName');
+  if (el) el.textContent = c ? colourLabel(c) : '';
+}
+
+function selectCustomizerColour(colourId) {
+  const item = customizerState.item;
+  if (!item) return;
+  customizerState.colour = colourId;
+  document.querySelectorAll('#custColourSwatches .cust-swatch').forEach(b => {
+    const on = b.dataset.colour === colourId;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const src = colourPhoto(item, colourId);
+  const img = document.getElementById('custModalImg');
+  const imgWrap = document.getElementById('custModalImgWrap');
+  if (img) img.src = src;
+  if (imgWrap) imgWrap.style.setProperty('--photo', `url('${src}')`);
+  updateColourName();
 }
 
 function closeCustomizerModal() {
@@ -8802,14 +8893,17 @@ function sendCustomPieceWhatsApp() {
   const hasPrice = typeof customizerState.calculatedPrice === 'number';
   const design = item.code ? `${item.code} – ${item.name}` : item.name;
 
+  const colour = CATALOGUE_COLOURS.list.find(c => c.id === customizerState.colour);
+  const showColour = !!(colour && CATALOGUE_COLOURS.native[item.photoKey]);
+
   let msg = '';
   if (isUr) {
     msg = `السلام علیکم فرنی سواپ! میں نے کیٹلاگ سے ایک ڈیزائن منتخب کیا ہے:
 • ڈیزائن: ${design}
-${hasPrice ? `• کل کسٹم قیمت: Rs. ${customizerState.calculatedPrice.toLocaleString()}\n` : ''}براہِ کرم قیمت، تیاری کی مدت اور بکنگ کی تفصیل بتائیں۔`;
+${showColour ? `• کپڑے کا رنگ: ${colour.name_ur}\n` : ''}${hasPrice ? `• کل کسٹم قیمت: Rs. ${customizerState.calculatedPrice.toLocaleString()}\n` : ''}براہِ کرم قیمت، تیاری کی مدت اور بکنگ کی تفصیل بتائیں۔`;
   } else {
     msg = `Hi FurniSwap! I am interested in design ${design} from your catalogue.
-${hasPrice ? `• Total Customized Price: Rs. ${customizerState.calculatedPrice.toLocaleString()}\n` : ''}Please send me a quote, the workshop timeline and the booking process!`;
+${showColour ? `• Fabric colour: ${colour.name}\n` : ''}${hasPrice ? `• Total Customized Price: Rs. ${customizerState.calculatedPrice.toLocaleString()}\n` : ''}Please send me a quote, the workshop timeline and the booking process!`;
   }
 
   window.open(`https://wa.me/923181955181?text=${encodeURIComponent(msg)}`, '_blank');

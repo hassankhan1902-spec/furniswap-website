@@ -14,7 +14,12 @@ CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design S01 – Sculptural Curved Sofa from your catalogue. Please send me a quote."
 LEAD="Bouclé curves with a low, sculpted back. Modern Sofa design <strong>S01</strong>, made to order by FurniSwap."
 HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-01.jpg?v=20261204" width="1542" height="850" alt="Sculptural Curved Sofa, FurniSwap modern sofa design S01" fetchpriority="high"></figure>'
-IMAGES=()
+IMAGES=(
+  "sofa-01.jpg|Sculptural Curved Sofa in cream / ivory"
+  "colours/sofa-01-taupe.jpg|Sculptural Curved Sofa in taupe"
+  "colours/sofa-01-sage.jpg|Sculptural Curved Sofa in sage green"
+  "colours/sofa-01-rust.jpg|Sculptural Curved Sofa in terracotta"
+)
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
 <p>A statement piece for a formal drawing room or a large lounge, where it can float away from the wall and be seen from every side. The low back keeps sight lines open, so the room still feels spacious.</p>
@@ -39,6 +44,8 @@ BODY=$(cat <<'BODYEOF'
   <li><a href="/designs/s04-l-shaped-corner-sofa">L-Shaped Corner Sofa</a> (S04)</li>
 </ul>
 <p><a href="/furniswap-catalogue">See all 46 designs</a> or send us your own Pinterest reference.</p>
+<h2>Available colours</h2>
+<p>The Sculptural Curved Sofa is shown below in each fabric colour. We confirm the exact shade with a fabric swatch before we start.</p>
 BODYEOF
 )
 FAQ=(
