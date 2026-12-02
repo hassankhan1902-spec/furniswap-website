@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SITE="https://furniswap.pk"
 # Bump this whenever a catalogue photo changes, so browsers fetch the new file instead of a saved copy.
-export IMG_V="20261206"
+export IMG_V="20261207"
 WA_NUM="923181955181"
 # Microsoft Clarity project ID (heatmaps and session recordings). Leave empty to leave Clarity off.
 CLARITY_ID="zmrr7ueqyv"

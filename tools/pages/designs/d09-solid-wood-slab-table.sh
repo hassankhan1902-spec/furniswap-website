@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design D09 – Solid Wood Slab Table from your catalogue. Please send me a quote."
 LEAD="Live-edge slab on a black steel frame. Dining Set design <strong>D09</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/dining-09.jpg?v=20261206" width="1229" height="768" alt="Solid Wood Slab Table, FurniSwap dining set design D09" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/dining-09.jpg?v=20261207" width="1229" height="768" alt="Solid Wood Slab Table, FurniSwap dining set design D09" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

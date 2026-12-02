@@ -8,12 +8,12 @@ CRUMB="Contemporary Luxury"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/sofa-05.jpg"
-MAIN_W="1542"
-MAIN_H="760"
+MAIN_W="1376"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design S05 – Contemporary Luxury from your catalogue. Please send me a quote."
 LEAD="Soft upholstery framed by rich walnut arms. Modern Sofa design <strong>S05</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-05.jpg?v=20261206" width="1542" height="760" alt="Contemporary Luxury, FurniSwap modern sofa design S05" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img id="heroPhoto" src="/catalogue/img/sofa-05.jpg?v=20261207" width="1376" height="768" alt="Contemporary Luxury, FurniSwap modern sofa design S05" fetchpriority="high"></figure><div class="colour-pick"><p class="colour-label">Colour: <b class="colour-name">Cream / Ivory</b></p><div class="swatches" role="group" aria-label="Fabric colour"><button type="button" class="swatch active" style="background:#EDE3D1" data-src="/catalogue/img/sofa-05.jpg?v=20261207" data-name="Cream / Ivory" title="Cream / Ivory" aria-label="Cream / Ivory" aria-pressed="true"></button><button type="button" class="swatch" style="background:#4A4A4D" data-src="/catalogue/img/colours/sofa-05-charcoal.jpg?v=20261207" data-name="Charcoal Grey" title="Charcoal Grey" aria-label="Charcoal Grey" aria-pressed="false"></button><button type="button" class="swatch" style="background:#9FB19B" data-src="/catalogue/img/colours/sofa-05-sage.jpg?v=20261207" data-name="Sage Green" title="Sage Green" aria-label="Sage Green" aria-pressed="false"></button><button type="button" class="swatch" style="background:#B4562E" data-src="/catalogue/img/colours/sofa-05-rust.jpg?v=20261207" data-name="Terracotta" title="Terracotta" aria-label="Terracotta" aria-pressed="false"></button></div><p class="colour-note">Tap a colour to see the Contemporary Luxury in it. We confirm the exact shade with a fabric swatch before we start.</p></div><script src="/resources/colour-pick.js?v=20261207" defer></script>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
