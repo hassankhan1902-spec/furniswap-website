@@ -370,7 +370,7 @@ Object.keys(DESIGNS).forEach(key => {
     const code = COLLECTIONS[key].code(n);
     // Same slug rule as tools/gen-designs.sh, which builds the page for each design
     const page = 'designs/' + (code + '-' + name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code, name, desc, image: `catalogue/img/${key}-${n}.jpg?v=20261203`, page });
+    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code, name, desc, image: `catalogue/img/${key}-${n}.jpg?v=20261204`, page });
   });
 });
 

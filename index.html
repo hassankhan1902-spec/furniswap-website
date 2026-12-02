@@ -5423,7 +5423,7 @@
   <nav id="mainNav">
     <div class="container nav-container">
       <a href="#home" class="brand-logo" aria-label="FurniSwap Home">
-        <img src="resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap — Swap the old. Design the new." class="brand-logo-img">
+        <img src="resources/logo-horizontal-sm.png" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." class="brand-logo-img">
       </a>
 
       <ul class="nav-menu" id="navMenu">
@@ -5466,7 +5466,7 @@
     <div class="drawer-content">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <a href="#home" onclick="closeDrawer()" aria-label="FurniSwap Home">
-          <img src="resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap — Swap the old. Design the new." style="height:34px; width:auto; display:block;">
+          <img src="resources/logo-horizontal-sm.png" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." style="height:34px; width:auto; display:block;">
         </a>
         <button id="drawerCloseBtn" style="background:none; border:none; font-size:24px; color:var(--charcoal-muted); cursor:pointer;">&times;</button>
       </div>
@@ -5486,7 +5486,7 @@
         <a href="#why-us" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_why">Why FurniSwap</a>
         <a href="#reviews" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_reviews">Customer Stories</a>
         <a href="#faq" class="drawer-nav-link" onclick="closeDrawer()" data-i18n="nav_faq">FAQs</a>
-        <a href="javascript:void(0)" class="drawer-nav-link" id="drawerAccountLink" onclick="closeDrawer(); openCustomerPortal();">👤 My Account</a>
+        <a href="#account" class="drawer-nav-link" id="drawerAccountLink" onclick="closeDrawer(); openCustomerPortal(); return false;">👤 My Account</a>
       </div>
       <button class="btn-primary" onclick="openAssessmentModal(); closeDrawer();" style="width:100%;">
         <span data-i18n="drawer_btn">Get Free Furniture Value &rarr;</span>
@@ -5497,6 +5497,7 @@
   <!-- -------------------------------------------------------------
        HERO SECTION: MODERN SPLIT LAYOUT
        ------------------------------------------------------------- -->
+  <main id="main-content">
   <header class="hero-section" id="home">
     <div class="container">
       <div class="hero-split-grid">
@@ -6035,12 +6036,14 @@
   <!-- -------------------------------------------------------------
        FOOTER
        ------------------------------------------------------------- -->
+  </main>
+
   <footer>
     <div class="container">
       <div class="footer-grid">
         <div>
           <div class="footer-brand-title">
-            <img src="resources/furniswap-brand-logo-full-horizontal-white.png" alt="FurniSwap — Swap the old. Design the new." style="height: 44px; width: auto; display: block; margin-bottom: 14px;">
+            <img src="resources/logo-horizontal-white-sm.png" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." style="height: 44px; width: auto; display: block; margin-bottom: 14px;">
           </div>
           <p class="footer-bio" data-i18n="footer_bio">
             Your old furniture has real value. Save money on brand new furniture with FurniSwap. We check the value of your old furniture, give you an instant discount, and deliver brand-new furniture right to your home in Islamabad &amp; Rawalpindi.
@@ -6063,7 +6066,7 @@
             <li><a href="purana-furniture" data-i18n="footer_purana">Purana Furniture Dein</a></li>
             <li><a href="guides/" data-i18n="footer_guides">Furniture Guides</a></li>
             <li><a href="catalogue/FurniSwap-Lookbook.pdf" target="_blank" rel="noopener" data-i18n="footer_lookbook">Catalogue (PDF)</a></li>
-            <li><a href="javascript:void(0)" onclick="openCustomerPortal()" data-i18n="nav_account">Customer Dashboard</a></li>
+            <li><a href="#account" onclick="openCustomerPortal(); return false;" data-i18n="nav_account">Customer Dashboard</a></li>
             <li><a href="#why-us" data-i18n="nav_why">Why FurniSwap</a></li>
             <li><a href="#faq" data-i18n="nav_faq">Questions &amp; Answers</a></li>
           </ul>
@@ -6278,7 +6281,7 @@
         </button>
         <div style="text-align:center; margin-top:14px; font-size:12px; color:var(--charcoal-muted);">
           <span data-i18n="auth_guest_prompt">Don't have an account?</span>
-          <a href="javascript:void(0)" onclick="switchAuthTab('register')" style="color:var(--terracotta); font-weight:700;" data-i18n="auth_switch_reg">Create one now</a>
+          <a href="#account" onclick="switchAuthTab('register'); return false;" style="color:var(--terracotta); font-weight:700;" data-i18n="auth_switch_reg">Create one now</a>
         </div>
       </form>
 
@@ -7397,7 +7400,7 @@
           roomLabel: col.label, roomLabel_ur: col.label_ur,
           sizes: 'Custom size', sizes_ur: 'کسٹم سائز',
           icon: col.icon,
-          image: `catalogue/img/${key}-${n}.jpg?v=20261203`
+          image: `catalogue/img/${key}-${n}.jpg?v=20261204`
         });
       });
     });

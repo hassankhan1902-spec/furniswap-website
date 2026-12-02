@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L06 – Walnut Accent Sectional from your catalogue. Please send me a quote."
 LEAD="Warm timber accents frame an upholstered sectional, bringing craftsmanship into focus. L-Shape Sofa design <strong>FS-L06</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-06.jpg?v=20261203" width="1270" height="768" alt="Walnut Accent Sectional, FurniSwap l-shape sofa design FS-L06" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-06.jpg?v=20261204" width="1270" height="768" alt="Walnut Accent Sectional, FurniSwap l-shape sofa design FS-L06" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
