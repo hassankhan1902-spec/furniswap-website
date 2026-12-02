@@ -13,7 +13,7 @@ MAIN_H="850"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design S01 – Sculptural Curved Sofa from your catalogue. Please send me a quote."
 LEAD="Bouclé curves with a low, sculpted back. Modern Sofa design <strong>S01</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-01.jpg?v=20261202" width="1542" height="850" alt="Sculptural Curved Sofa, FurniSwap modern sofa design S01" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-01.jpg?v=20261203" width="1542" height="850" alt="Sculptural Curved Sofa, FurniSwap modern sofa design S01" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

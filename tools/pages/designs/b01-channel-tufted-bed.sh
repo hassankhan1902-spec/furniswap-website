@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B01 – Channel Tufted Bed from your catalogue. Please send me a quote."
 LEAD="Tall channel-stitched headboard with soft wings. Bed design <strong>B01</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-01.jpg?v=20261202" width="1281" height="768" alt="Channel Tufted Bed, FurniSwap bed design B01" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-01.jpg?v=20261203" width="1281" height="768" alt="Channel Tufted Bed, FurniSwap bed design B01" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

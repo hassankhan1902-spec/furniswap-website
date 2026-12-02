@@ -13,7 +13,7 @@ MAIN_H="773"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design S04 – L-Shaped Corner Sofa from your catalogue. Please send me a quote."
 LEAD="Generous corner seating with a wide chaise. Modern Sofa design <strong>S04</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-04.jpg?v=20261202" width="1542" height="773" alt="L-Shaped Corner Sofa, FurniSwap modern sofa design S04" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-04.jpg?v=20261203" width="1542" height="773" alt="L-Shaped Corner Sofa, FurniSwap modern sofa design S04" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
