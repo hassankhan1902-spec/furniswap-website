@@ -7336,14 +7336,24 @@
       list: [
         { id: 'cream', name: 'Cream / Ivory',  name_ur: 'کریم / آئیوری',            hex: '#EDE3D1' },
         { id: 'taupe', name: 'Taupe',          name_ur: 'ٹوپ (خاکستری بھورا)',      hex: '#9A8878' },
+        { id: 'charcoal', name: 'Charcoal Grey', name_ur: 'چارکول گرے', hex: '#4A4A4D' },
         { id: 'sage',  name: 'Sage Green',     name_ur: 'سیج گرین (ہلکا سبز)',      hex: '#9FB19B' },
         { id: 'rust',  name: 'Terracotta',     name_ur: 'ٹیراکوٹا (زنگ نما سرخ)',   hex: '#B4562E' }
       ],
       native: {
         'sofa-01': 'cream',
         'lshape-03': 'cream'
+      },
+      // The colours each sofa offers, in order: its own colour plus clearly different ones, no repeats.
+      sets: {
+        'sofa-01': ['cream', 'charcoal', 'sage', 'rust'],
+        'lshape-03': ['cream', 'charcoal', 'sage', 'rust']
       }
     };
+    function colourChoices(item) {
+      const ids = CATALOGUE_COLOURS.sets[item.photoKey] || [];
+      return ids.map(id => CATALOGUE_COLOURS.list.find(c => c.id === id)).filter(Boolean);
+    }
     function colourPhoto(item, colourId) {
       const native = CATALOGUE_COLOURS.native[item.photoKey];
       if (!native || colourId === native) return item.image;
@@ -7357,7 +7367,7 @@
       if (!native) return '';
       const current = CARD_COLOUR[item.id] || native;
       const isUr = currentLang === 'ur';
-      return `<div class="card-swatches" role="group" aria-label="${isUr ? 'کپڑے کا رنگ' : 'Fabric colour'}">${CATALOGUE_COLOURS.list.map(c =>
+      return `<div class="card-swatches" role="group" aria-label="${isUr ? 'کپڑے کا رنگ' : 'Fabric colour'}">${colourChoices(item).map(c =>
         `<button type="button" class="card-swatch${c.id === current ? ' active' : ''}" style="background:${c.hex}" title="${isUr ? c.name_ur : c.name}" aria-label="${isUr ? c.name_ur : c.name}" aria-pressed="${c.id === current}" onclick="pickCardColour(this, ${item.id}, '${c.id}')"></button>`).join('')}</div>`;
     }
     function pickCardColour(btn, itemId, colourId) {
@@ -8857,7 +8867,7 @@ function renderColourPicker(item) {
   customizerState.colour = native || null;
   if (!native) { block.hidden = true; box.innerHTML = ''; return; }
   box.innerHTML = '';
-  CATALOGUE_COLOURS.list.forEach(c => {
+  colourChoices(item).forEach(c => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cust-swatch' + (c.id === native ? ' active' : '');

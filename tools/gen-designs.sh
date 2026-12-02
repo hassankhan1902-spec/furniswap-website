@@ -23,14 +23,16 @@ declare -A MADE=(
 )
 
 # Designs that have fabric-colour photos (see tools/colours.tsv and catalogue/img/colours/)
-declare -A COLNAME=( [cream]="cream / ivory" [taupe]="taupe" [sage]="sage green" [rust]="terracotta" )
-declare -A COLLABEL=( [cream]="Cream / Ivory" [taupe]="Taupe" [sage]="Sage Green" [rust]="Terracotta" )
-declare -A COLHEX=( [cream]="#EDE3D1" [taupe]="#9A8878" [sage]="#9FB19B" [rust]="#B4562E" )
+declare -A COLNAME=( [cream]="cream / ivory" [taupe]="taupe" [charcoal]="charcoal grey" [sage]="sage green" [rust]="terracotta" )
+declare -A COLLABEL=( [cream]="Cream / Ivory" [taupe]="Taupe" [charcoal]="Charcoal Grey" [sage]="Sage Green" [rust]="Terracotta" )
+declare -A COLHEX=( [cream]="#EDE3D1" [taupe]="#9A8878" [charcoal]="#4A4A4D" [sage]="#9FB19B" [rust]="#B4562E" )
 declare -A NATIVECOL=()
+declare -A COLSET=()
 if [[ -f tools/colours.tsv ]]; then
-  while IFS=$'\t' read -r ckey cnative; do
+  while IFS=$'\t' read -r ckey cnative cset; do
     [[ "$ckey" == "key" || -z "$ckey" ]] && continue
     NATIVECOL["$ckey"]="${cnative%$'\r'}"
+    COLSET["$ckey"]="${cset%$'\r'}"
   done < tools/colours.tsv
 fi
 
@@ -60,7 +62,7 @@ for r in "${ROWS[@]}"; do
   if [[ -n "${NATIVECOL[$k-$n]:-}" ]]; then
     nat="${NATIVECOL[$k-$n]}"; HEROID=' id="heroPhoto"'
     btns=""
-    for c in cream taupe sage rust; do
+    for c in ${COLSET[$k-$n]//,/ }; do
       if [[ "$c" == "$nat" ]]; then src="/catalogue/img/$k-$n.jpg?v=$IMG_V"
       elif [[ -f "catalogue/img/colours/$k-$n-$c.jpg" ]]; then src="/catalogue/img/colours/$k-$n-$c.jpg?v=$IMG_V"
       else continue; fi
