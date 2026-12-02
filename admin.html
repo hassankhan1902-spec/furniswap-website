@@ -125,6 +125,19 @@
     .btn.green { background: #1F8B4C; }
     .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
     .hint { font-size: 12.5px; color: var(--muted); }
+    .btn.new { background: #1F8B4C; }
+    .row.fresh { border-color: #1F8B4C; box-shadow: 0 0 0 3px rgba(31, 139, 76, 0.18); }
+    .nq input[type=text], .nq input[type=tel], .nq select { width: 100%; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; background: #fff; color: var(--ink); }
+    .nq input:focus, .nq select:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px var(--terracotta-soft); }
+    .nq-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--cream-alt); margin-top: 10px; }
+    .nq-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 8px; }
+    .nq-thumbs .t { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #ddd; }
+    .nq-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nq-thumbs button { position: absolute; top: 3px; right: 3px; border: none; border-radius: 50%; width: 22px; height: 22px; background: rgba(0,0,0,0.65); color: #fff; cursor: pointer; line-height: 1; }
+    .nq-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 10px; }
+    .nq-bar > div { height: 100%; width: 0; background: var(--terracotta); transition: width 0.2s; }
+    .nq-saved { text-align: center; padding: 28px 12px; }
+    .nq-saved .tick { width: 64px; height: 64px; border-radius: 50%; background: #1F8B4C; color: #fff; font-size: 38px; line-height: 64px; margin: 0 auto 12px; }
     @media (max-width: 600px) {
       dl.kv { grid-template-columns: 1fr; gap: 0 0; }
       dl.kv dd { margin-bottom: 8px; }
@@ -138,6 +151,7 @@
       <a href="/" aria-label="FurniSwap home"><img src="resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap"></a>
       <h1>Quote Review</h1>
       <span class="who" id="who"></span>
+      <button class="btn new" id="newQuoteBtn" type="button">+ New quote</button>
       <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
     </div>
@@ -191,6 +205,8 @@
     let aiEnabled = false;
     let queueEnabled = false;
     let autoPricing = false;
+    let adminTypes = {};
+    let freshFolder = null;   // the quote just saved with "+ New quote" (highlighted in the list)
     const $ = id => document.getElementById(id);
 
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -227,6 +243,7 @@
         nextPageToken = data.nextPageToken;
         aiEnabled = data.aiEnabled;
         queueEnabled = data.queueEnabled;
+        if (data.types) adminTypes = data.types;
         $('who').textContent = data.admin || '';
         notice(aiEnabled ? '' : 'AI pricing is off: the Workers AI binding "AI" is not set up in Cloudflare.', !aiEnabled);
         render();
@@ -247,11 +264,12 @@
       const t = TABS.find(x => x.key === tab);
       const rows = items.filter(i => t.match(i.status));
       $('list').innerHTML = (rows.length ? rows.map(i => `
-        <button class="row" type="button" data-folder="${esc(i.folderId)}">
+        <button class="row${i.folderId === freshFolder ? ' fresh' : ''}" type="button" data-folder="${esc(i.folderId)}">
           <div><div class="name">${esc(i.customerName || 'Customer')}</div><div class="id">${esc(i.id)} · ${esc(fmtDate(i.createdTime))}</div></div>
           <div class="range">${i.finalCredit != null ? rs(i.finalCredit) : (i.minCredit != null ? `${rs(i.minCredit)} – ${rs(i.maxCredit).replace('Rs ', '')}` : '—')}</div>
           <div class="meta">
             <span class="pill st-${esc(i.status)}">${esc(STATUS_TEXT[i.status] || i.status)}</span>
+            ${i.source === 'sales' ? '<span class="flag">Sales</span>' : ''}
             ${i.typeKey ? `<span>${esc(i.typeKey)}</span>` : ''}
             ${(i.flags || []).map(f => `<span class="flag">${esc(FLAG_TEXT[f] || f)}</span>`).join('')}
             ${i.error ? `<span class="flag">${esc(i.error)}</span>` : ''}
@@ -790,6 +808,170 @@
         load();
       } catch (err) { $('dMsg').textContent = err.message; }
     }
+
+    // ------------------------------------------------------------ + New quote (sales team)
+    // The team types the customer's details and adds photos; saved exactly like a
+    // website upload (POST /api/admin/new-quote), then priced by the AI as usual.
+    const NQ_MAX_ITEMS = 8, NQ_MAX_PER_ITEM = 6, NQ_MAX_PHOTOS = 30, NQ_EDGE = 1600, NQ_TARGET = 400 * 1024;
+    const NQ_AGES = { unknown: 'Don\'t know', 'under-1': 'Less than 1 year ago', '1-3': '1–3 years ago', '3-5': '3–5 years ago', '5-10': '5–10 years ago', '10-plus': 'More than 10 years ago' };
+    const nqItem = () => ({ typeKey: '', ageKey: 'unknown', photos: [], busy: 0 });
+    let nq = null;
+    const nqFresh = () => ({ name: '', phone: '', items: [nqItem()], saving: false, progress: 0, msg: '', saved: null });
+    const nqPhotoCount = () => nq.items.reduce((s, it) => s + it.photos.length + it.busy, 0);
+
+    async function nqLoadImage(file) {
+      if (window.createImageBitmap) {
+        try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* fall back */ }
+      }
+      const url = URL.createObjectURL(file);
+      try { const img = new Image(); img.src = url; await img.decode(); return img; } finally { URL.revokeObjectURL(url); }
+    }
+
+    // Long edge ≤ 1600px, JPEG, stepped down until ≤ ~400KB (same as the public form).
+    async function nqCompress(file) {
+      const src = await nqLoadImage(file);
+      const w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
+      let scale = Math.min(1, NQ_EDGE / Math.max(w0, h0)), quality = 0.82, blob = null;
+      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+      for (let i = 0; i < 8; i++) {
+        canvas.width = Math.max(1, Math.round(w0 * scale));
+        canvas.height = Math.max(1, Math.round(h0 * scale));
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+        if (!blob) throw new Error('encode failed');
+        if (blob.size <= NQ_TARGET) break;
+        if (quality > 0.62) quality -= 0.08; else { scale *= 0.85; quality = 0.75; }
+      }
+      if (src.close) src.close();
+      return blob;
+    }
+
+    function openNewQuote() {
+      current = null;
+      if (!nq || nq.saved) nq = nqFresh();   // an unfinished form is kept if the drawer was closed by accident
+      openDrawer();
+      $('dTitle').textContent = 'New quote';
+      renderNewQuote();
+    }
+
+    function renderNewQuote() {
+      if ($('dTitle').textContent !== 'New quote') return;
+      if (nq.saved) {
+        $('dBody').innerHTML = `<div class="card nq-saved">
+          <div class="tick">✓</div>
+          <div class="big">Saved</div>
+          <p style="margin:6px 0 2px;"><b>${esc(nq.saved.id)}</b> for ${esc(nq.saved.name)}</p>
+          <p class="hint" style="margin:0 0 16px;">It is now in "To review" (highlighted in green). The AI is pricing it; this takes a minute or two.</p>
+          <div class="actions" style="justify-content:center;">
+            <button class="btn new" type="button" id="nqAnother">Add another quote</button>
+            <button class="btn secondary" type="button" id="nqClose">Close</button>
+          </div></div>`;
+        $('nqAnother').addEventListener('click', () => { nq = nqFresh(); renderNewQuote(); });
+        $('nqClose').addEventListener('click', closeDrawer);
+        return;
+      }
+      const typeOptions = sel => `<option value="">Choose what it is…</option>` + Object.entries(adminTypes).map(([k, v]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      const ageOptions = sel => Object.entries(NQ_AGES).map(([k, v]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      const dis = nq.saving ? ' disabled' : '';
+      $('dBody').innerHTML = `<form class="nq" id="nqForm" novalidate>
+        <div class="card">
+          <h3>Customer</h3>
+          <label class="f" for="nqName">Name *</label>
+          <input type="text" id="nqName" value="${esc(nq.name)}" autocomplete="off"${dis}>
+          <label class="f" for="nqPhone">WhatsApp number *</label>
+          <input type="tel" id="nqPhone" value="${esc(nq.phone)}" placeholder="0318 1234567" autocomplete="off"${dis}>
+        </div>
+        ${nq.items.map((it, i) => `<div class="card">
+          <h3>Item ${i + 1}${nq.items.length > 1 ? ` <button class="btn secondary" type="button" data-nq-remove="${i}" style="float:right;padding:2px 10px;"${dis}>Remove</button>` : ''}</h3>
+          <label class="f">What is it? *</label>
+          <select data-nq-type="${i}"${dis}>${typeOptions(it.typeKey)}</select>
+          <label class="f">When did the customer buy it? (optional)</label>
+          <select data-nq-age="${i}"${dis}>${ageOptions(it.ageKey)}</select>
+          <label class="f">Photos * <span class="hint">(up to ${NQ_MAX_PER_ITEM}: whole piece, close-ups, any damage)</span></label>
+          <input type="file" accept="image/*" multiple data-nq-files="${i}"${dis}>
+          <div class="nq-thumbs">${it.photos.map((p, k) => `<div class="t"><img src="${esc(p.url)}" alt=""><button type="button" data-nq-del="${i}:${k}" aria-label="Remove photo"${dis}>×</button></div>`).join('')}${it.busy ? `<div class="hint">Preparing ${it.busy} photo${it.busy > 1 ? 's' : ''}…</div>` : ''}</div>
+        </div>`).join('')}
+        ${nq.items.length < NQ_MAX_ITEMS ? `<button class="btn secondary" type="button" id="nqAdd"${dis}>+ Add another item for this customer</button>` : ''}
+        ${nq.msg ? `<div class="notice err" style="margin-top:12px;">${esc(nq.msg)}</div>` : ''}
+        ${nq.saving ? `<div class="nq-bar"><div style="width:${nq.progress}%"></div></div><p class="hint">Uploading… please keep this page open.</p>` : ''}
+        <div class="actions"><button class="btn new" type="submit" id="nqSave"${dis}${nq.items.some(it => it.busy) ? ' disabled' : ''}>${nq.saving ? 'Saving…' : 'Save quote'}</button></div>
+      </form>`;
+      $('nqName').addEventListener('input', e => { nq.name = e.target.value; });
+      $('nqPhone').addEventListener('input', e => { nq.phone = e.target.value; });
+      $('nqForm').addEventListener('submit', e => { e.preventDefault(); saveNewQuote(); });
+      if ($('nqAdd')) $('nqAdd').addEventListener('click', () => { nq.items.push(nqItem()); renderNewQuote(); });
+    }
+
+    // Delegated handlers for the New quote form (it is re-drawn when items or photos change).
+    $('dBody').addEventListener('change', async e => {
+      if (!nq || nq.saved || $('dTitle').textContent !== 'New quote') return;
+      const t = e.target;
+      if (t.dataset.nqType != null) nq.items[+t.dataset.nqType].typeKey = t.value;
+      else if (t.dataset.nqAge != null) nq.items[+t.dataset.nqAge].ageKey = t.value;
+      else if (t.dataset.nqFiles != null) {
+        const it = nq.items[+t.dataset.nqFiles];
+        const files = Array.from(t.files || []).filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+        t.value = '';
+        const room = Math.max(0, Math.min(NQ_MAX_PER_ITEM - it.photos.length - it.busy, NQ_MAX_PHOTOS - nqPhotoCount()));
+        nq.msg = files.length > room ? `Only ${room} more photo${room === 1 ? '' : 's'} can be added to this item.` : '';
+        const batch = files.slice(0, room);
+        it.busy += batch.length; renderNewQuote();
+        for (const f of batch) {
+          try { const blob = await nqCompress(f); it.photos.push({ blob, url: URL.createObjectURL(blob) }); }
+          catch (err) { nq.msg = `Couldn't read "${f.name}". Use a JPG or PNG photo.`; }
+          finally { it.busy--; renderNewQuote(); }
+        }
+      }
+    });
+    $('dBody').addEventListener('click', e => {
+      if (!nq || nq.saved || nq.saving || $('dTitle').textContent !== 'New quote') return;
+      const rm = e.target.closest('[data-nq-remove]');
+      const del = e.target.closest('[data-nq-del]');
+      if (rm) { nq.items[+rm.dataset.nqRemove].photos.forEach(p => URL.revokeObjectURL(p.url)); nq.items.splice(+rm.dataset.nqRemove, 1); renderNewQuote(); }
+      else if (del) { const [i, k] = del.dataset.nqDel.split(':').map(Number); URL.revokeObjectURL(nq.items[i].photos[k].url); nq.items[i].photos.splice(k, 1); renderNewQuote(); }
+    });
+
+    function saveNewQuote() {
+      nq.msg = '';
+      const name = nq.name.trim(), phone = nq.phone.trim();
+      if (name.length < 2) { nq.msg = 'Enter the customer\'s name.'; return renderNewQuote(); }
+      if (phone.replace(/\D/g, '').length < 10) { nq.msg = 'Enter the customer\'s WhatsApp number, e.g. 0318 1234567.'; return renderNewQuote(); }
+      for (let i = 0; i < nq.items.length; i++) {
+        if (!nq.items[i].typeKey) { nq.msg = `Choose what item ${i + 1} is.`; return renderNewQuote(); }
+        if (!nq.items[i].photos.length) { nq.msg = `Add at least one photo of item ${i + 1}.`; return renderNewQuote(); }
+      }
+      const fd = new FormData();
+      fd.append('name', name);
+      fd.append('phone', phone);
+      fd.append('items', JSON.stringify(nq.items.map(it => ({ typeKey: it.typeKey, ageKey: it.ageKey }))));
+      nq.items.forEach((it, i) => it.photos.forEach((p, k) => { fd.append('photos', p.blob, `item${i + 1}-photo-${k + 1}.jpg`); fd.append('photo_item', String(i + 1)); }));
+      nq.saving = true; nq.progress = 0; renderNewQuote();
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/admin/new-quote');
+      xhr.upload.onprogress = ev => { if (ev.lengthComputable) { nq.progress = Math.round(ev.loaded / ev.total * 100); const bar = document.querySelector('.nq-bar > div'); if (bar) bar.style.width = nq.progress + '%'; } };
+      xhr.onload = () => {
+        let data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (err) { /* non-JSON */ }
+        nq.saving = false;
+        if (xhr.status >= 200 && xhr.status < 300 && data && data.ok) {
+          nq.items.forEach(it => it.photos.forEach(p => URL.revokeObjectURL(p.url)));
+          nq.saved = { id: data.id, name: data.name || name };
+          freshFolder = data.folderId;
+          tab = 'review'; items = []; nextPageToken = null; load();
+        } else {
+          nq.msg = (xhr.status === 401 || xhr.status === 403) ? 'Your sign-in expired. Reload the page, sign in, and try again. Your details here are kept until you reload.' : ((data && data.error) || 'Could not save. Check the connection and press Save again.');
+        }
+        renderNewQuote();
+      };
+      xhr.onerror = () => { nq.saving = false; nq.msg = 'Network problem: nothing was saved. Check the connection and press Save quote again.'; renderNewQuote(); };
+      xhr.send(fd);
+    }
+
+    $('newQuoteBtn').addEventListener('click', async () => {
+      if (!Object.keys(adminTypes).length) await load();
+      openNewQuote();
+    });
 
     load();
   })();

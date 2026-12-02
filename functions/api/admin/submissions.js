@@ -3,6 +3,7 @@
 import { adminJson } from './_middleware.js';
 import { getAccessToken, listSubmissionFolders } from '../../_lib/drive.js';
 import { STALE_PRICING_MS, aiEnabled, currentModel } from '../../_lib/pricing.js';
+import { BENCHMARKS } from '../../_lib/valuation.js';
 
 const PAGE_SIZE = 50;
 const TAB_STATUSES = {
@@ -36,6 +37,7 @@ export async function onRequestGet({ env, data, request }) {
       typeKey: p.typeKey || null,
       flags: p.flags ? p.flags.split(',').filter(Boolean) : [],
       error: p.error || null,
+      source: p.source === 'sales' ? 'sales' : 'website',
     };
   });
   return adminJson(200, {
@@ -44,6 +46,7 @@ export async function onRequestGet({ env, data, request }) {
     aiEnabled: aiEnabled(env),
     queueEnabled: Boolean(env.PRICING_QUEUE),
     model: currentModel(env),
+    types: Object.fromEntries(Object.entries(BENCHMARKS).map(([k, v]) => [k, v.name])),
     tab,
     items,
     nextPageToken,

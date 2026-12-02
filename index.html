@@ -3949,11 +3949,19 @@
     .pq-success { display: none; text-align: center; padding: 8px 0; }
     .pq-success.active { display: block; }
     .pq-success-icon {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: var(--sage-soft); color: var(--sage);
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--sage); color: #fff;
       display: flex; align-items: center; justify-content: center;
       margin: 0 auto 14px;
     }
+    .pq-success-icon svg { width: 38px; height: 38px; }
+    /* Unsent-photos warning and "we kept your draft" note */
+    .pq-unsent, .pq-restored {
+      border-radius: var(--radius-sm); padding: 10px 14px; margin: 14px 0 0; font-size: 13.5px; line-height: 1.45;
+    }
+    .pq-unsent { background: #FFF4D6; color: #6B4A00; border: 1px solid #E9C766; font-weight: 600; }
+    .pq-restored { background: var(--sage-soft); color: var(--sage); border: 1px solid var(--sage); margin: 0 0 16px; }
+    .pq-unsent[hidden], .pq-restored[hidden] { display: none; }
     .pq-ref {
       display: inline-block;
       font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
@@ -5690,6 +5698,7 @@
 
       <div class="pq-card">
         <form id="pqForm" novalidate>
+          <div class="pq-restored" id="pqRestored" role="status" hidden></div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="pqName"><span data-i18n="pq_name_label">Your name</span> <span class="req">*</span></label>
@@ -5715,6 +5724,8 @@
 
           <div class="pq-turnstile" id="pqTurnstile"></div>
 
+          <div class="pq-unsent" id="pqUnsent" role="status" hidden></div>
+
           <button type="submit" class="btn-primary pq-submit" id="pqSubmit">
             <span data-i18n="pq_submit">Send Photos for Free Quote &rarr;</span>
           </button>
@@ -5727,7 +5738,7 @@
           <div class="pq-success-icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <h3 class="val-card-title" data-i18n="pq_success_title">Photos received!</h3>
+          <h3 class="val-card-title" data-i18n="pq_success_title">Saved ✓ Our team has your photos</h3>
           <p class="section-desc" style="font-size:14px; margin-top:6px;" data-i18n="pq_success_desc">Your reference number:</p>
           <div class="pq-ref" id="pqRef" dir="ltr"></div>
           <div>
@@ -6662,7 +6673,7 @@
       pq_drop_sub: { en: 'Front, side, and any damage &middot; JPG or PNG', ur: 'سامنے، سائیڈ اور کوئی نقص ہو تو اس کی تصویر &middot; JPG یا PNG' },
       pq_submit: { en: 'Send Photos for Free Quote &rarr;', ur: 'مفت قیمت کے لیے تصاویر بھیجیں &larr;' },
       pq_fineprint: { en: 'Photos are only used to prepare your quote. No obligation. <a href="privacy.html">Privacy Policy</a>', ur: 'تصاویر صرف آپ کی قیمت کے تخمینے کے لیے استعمال ہوں گی۔ کوئی پابندی نہیں۔ <a href="privacy.html">رازداری کی پالیسی</a>' },
-      pq_success_title: { en: 'Photos received!', ur: 'تصاویر موصول ہو گئیں!' },
+      pq_success_title: { en: 'Saved ✓ Our team has your photos', ur: 'محفوظ ہو گیا ✓ ہماری ٹیم کو آپ کی تصاویر مل گئیں' },
       pq_success_desc: { en: 'Your reference number:', ur: 'آپ کا ریفرنس نمبر:' },
       pq_success_wa: { en: 'Message us on WhatsApp &rarr;', ur: 'واٹس ایپ پر رابطہ کریں &larr;' },
       pq_success_note: { en: 'Our team will review your photos and reply with a quote, usually within a few hours.', ur: 'ہماری ٹیم آپ کی تصاویر دیکھ کر عموماً چند گھنٹوں میں قیمت بھیج دے گی۔' },
@@ -9793,6 +9804,12 @@ function closeLightboxModal() {
     // [{ typeKey, ageKey, paid, brand, details, photos: [{ blob, url }], processing }]
     let items = [];
     let turnstileWidgetId = null;
+    let sent = false;          // true once the quote has been saved on our side
+    let restoring = true;      // true until a saved draft has been loaded (no draft saving meanwhile)
+    let draftTimer = null;
+    let draftPhotoSig = null;
+    const unsentEl = document.getElementById('pqUnsent');
+    const restoredEl = document.getElementById('pqRestored');
 
     const isUr = () => {
       try { return currentLang === 'ur'; } catch (e) { return document.documentElement.lang === 'ur'; }
@@ -10020,7 +10037,135 @@ function closeLightboxModal() {
       }
       addBtn.textContent = t('+ Add another item', '+ ایک اور چیز شامل کریں');
       addBtn.disabled = items.length >= PQ_MAX_ITEMS;
+      updateUnsent();
+      scheduleDraft();
     }
+
+    // ---- "Not sent yet" warning and draft saving
+    // Photos only reach us when the customer presses Send, so say so while
+    // photos are waiting, and keep an unfinished quote (text in localStorage,
+    // photos in IndexedDB) in case the page is closed or reloaded.
+
+    function updateUnsent() {
+      const n = totalPhotos();
+      const show = n > 0 && !sent;
+      unsentEl.hidden = !show;
+      if (show) {
+        unsentEl.textContent = t(
+          `Not sent yet. Your ${n} photo${n > 1 ? 's are' : ' is'} only saved when you press "Send Photos for Free Quote" below.`,
+          `ابھی بھیجا نہیں گیا۔ آپ کی تصاویر تب ہی محفوظ ہوں گی جب آپ نیچے "مفت قیمت کے لیے تصاویر بھیجیں" دبائیں گے۔`
+        );
+      }
+    }
+
+    window.addEventListener('beforeunload', e => {
+      if (!sent && totalPhotos() > 0) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    const DRAFT_KEY = 'furniswap_pq_draft_v1';
+
+    function openDraftDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('no indexedDB'));
+        const req = indexedDB.open('furniswap_pq', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('draft');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function draftPhotosPut(value) {   // value null = delete
+      const db = await openDraftDb();
+      try {
+        await new Promise((res, rej) => {
+          const tx = db.transaction('draft', 'readwrite');
+          if (value == null) tx.objectStore('draft').delete('photos'); else tx.objectStore('draft').put(value, 'photos');
+          tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+        });
+      } finally { db.close(); }
+    }
+    async function draftPhotosGet() {
+      const db = await openDraftDb();
+      try {
+        return await new Promise((res, rej) => {
+          const req = db.transaction('draft', 'readonly').objectStore('draft').get('photos');
+          req.onsuccess = () => res(req.result || null); req.onerror = () => rej(req.error);
+        });
+      } finally { db.close(); }
+    }
+
+    const fieldVal = id => document.getElementById(id).value;
+    function hasDraftContent() {
+      return fieldVal('pqName').trim() || fieldVal('pqPhone').trim() ||
+        items.some(it => it.typeKey || it.details.trim() || it.photos.length);
+    }
+
+    function scheduleDraft() {
+      if (sent || restoring) return;
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(saveDraft, 700);
+    }
+
+    async function saveDraft() {
+      if (sent || restoring) return;
+      try {
+        if (!hasDraftContent()) { clearDraft(); return; }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          name: fieldVal('pqName'), phone: fieldVal('pqPhone'), savedAt: Date.now(),
+          items: items.map(it => ({ typeKey: it.typeKey, ageKey: it.ageKey, details: it.details })),
+        }));
+        const sig = items.map(it => it.photos.map(p => p.url).join('|')).join('||');   // blob URLs identify the photos
+        if (sig !== draftPhotoSig) {
+          draftPhotoSig = sig;
+          await draftPhotosPut(items.map(it => it.photos.map(p => ({ blob: p.blob, preview: p.preview, metrics: p.metrics }))));
+        }
+      } catch (e) { /* storage blocked or full: the form still works, just without the safety net */ }
+    }
+
+    function clearDraft() {
+      clearTimeout(draftTimer);
+      draftPhotoSig = null;
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
+      draftPhotosPut(null).catch(() => {});
+    }
+
+    async function restoreDraft() {
+      let d = null;
+      try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { /* ignore */ }
+      if (!d || !Array.isArray(d.items) || !d.items.length) return false;
+      let photos = [];
+      try { photos = (await draftPhotosGet()) || []; } catch (e) { /* photos not available: keep the text */ }
+      const str = (v, max) => String(v == null ? '' : v).slice(0, max);
+      items = d.items.slice(0, PQ_MAX_ITEMS).map((x, i) => {
+        const it = newItem();
+        it.typeKey = str(x && x.typeKey, 20);
+        it.ageKey = str(x && x.ageKey, 10) || 'unknown';
+        it.details = str(x && x.details, 200);
+        it.photos = (Array.isArray(photos[i]) ? photos[i] : []).slice(0, PQ_MAX_PHOTOS_PER_ITEM)
+          .filter(p => p && p.blob instanceof Blob)
+          .map(p => ({ blob: p.blob, url: URL.createObjectURL(p.blob), metrics: p.metrics || {}, preview: p.preview || '', ai: { status: 'off', code: 'restored' } }));
+        return it;
+      });
+      document.getElementById('pqName').value = str(d.name, 80);
+      document.getElementById('pqPhone').value = str(d.phone, 20);
+      return Boolean(hasDraftContent());
+    }
+
+    function showRestored() {
+      restoredEl.replaceChildren();
+      restoredEl.append(t(
+        'We kept your unfinished quote, photos included. Press "Send Photos for Free Quote" when you are ready. ',
+        'ہم نے آپ کا نامکمل کوٹ تصاویر سمیت محفوظ رکھا ہے۔ تیار ہوں تو "مفت قیمت کے لیے تصاویر بھیجیں" دبائیں۔ '
+      ));
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn-secondary'; b.style.cssText = 'padding:2px 10px; font-size:12.5px; margin-top:6px;';
+      b.textContent = t('Start over', 'نئے سرے سے شروع کریں');
+      b.addEventListener('click', () => { window.pqReset(true); });
+      restoredEl.append(b);
+      restoredEl.hidden = false;
+    }
+
+    form.addEventListener('input', scheduleDraft);
+    form.addEventListener('change', scheduleDraft);
 
     // ---- Photo guide helpers
 
@@ -10235,6 +10380,10 @@ function closeLightboxModal() {
     });
 
     function showSuccess(id, name) {
+      sent = true;
+      clearDraft();
+      restoredEl.hidden = true;
+      updateUnsent();
       document.getElementById('pqRef').textContent = id;
       const msg = t(
         `Hi FurniSwap! I just uploaded photos of my furniture for a quote. Reference: ${id}. Name: ${name}`,
@@ -10246,9 +10395,16 @@ function closeLightboxModal() {
       successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    window.pqReset = function () {
+    window.pqReset = function (clearAll) {
       items.forEach(it => it.photos.forEach(p => URL.revokeObjectURL(p.url)));
       items = [newItem()];
+      sent = false;
+      restoredEl.hidden = true;
+      clearDraft();
+      if (clearAll === true) {   // "Start over" on the restored draft: empty the customer fields too
+        document.getElementById('pqName').value = '';
+        document.getElementById('pqPhone').value = '';
+      }
       render();
       setMsg('');
       successEl.classList.remove('active');
@@ -10258,6 +10414,11 @@ function closeLightboxModal() {
 
     items = [newItem()];
     render();
+    // Bring back an unfinished quote (text + photos) saved by an earlier visit.
+    restoreDraft().then(found => {
+      restoring = false;
+      if (found) { render(); showRestored(); }
+    }).catch(() => { restoring = false; });
   })();
   </script>
 </body>
