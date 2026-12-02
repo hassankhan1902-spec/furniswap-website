@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design FS-L02 – Taupe Family Corner Sofa from your catalogue. Please send me a quote."
 LEAD="A welcoming corner arrangement balances supportive back cushions with ample everyday seating. L-Shape Sofa design <strong>FS-L02</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-02.jpg?v=20261204" width="1260" height="768" alt="Taupe Family Corner Sofa, FurniSwap l-shape sofa design FS-L02" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/lshape-02.jpg?v=20261205" width="1260" height="768" alt="Taupe Family Corner Sofa, FurniSwap l-shape sofa design FS-L02" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

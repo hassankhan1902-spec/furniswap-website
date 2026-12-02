@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design D07 – Bench Style Dining Set from your catalogue. Please send me a quote."
 LEAD="Wood top on steel legs, with a padded bench. Dining Set design <strong>D07</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/dining-07.jpg?v=20261204" width="1229" height="768" alt="Bench Style Dining Set, FurniSwap dining set design D07" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/dining-07.jpg?v=20261205" width="1229" height="768" alt="Bench Style Dining Set, FurniSwap dining set design D07" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
