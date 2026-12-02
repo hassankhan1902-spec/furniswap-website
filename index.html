@@ -4342,6 +4342,10 @@
     .cust-swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--beige-border); cursor: pointer; padding: 0; transition: box-shadow .15s, transform .15s; }
     .cust-swatch:hover { transform: scale(1.06); }
     .cust-swatch.active { box-shadow: 0 0 0 3px var(--terracotta); }
+    .card-swatches { display: flex; gap: 8px; padding: 12px 16px 0; }
+    .card-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--beige-border); cursor: pointer; padding: 0; }
+    .card-swatch.active { box-shadow: 0 0 0 2px var(--terracotta); }
+    .card-swatch:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
     .cust-colour-note { font-size: 11.5px; color: var(--charcoal-muted); margin-top: 10px; line-height: 1.5; }
     .customizer-spec-summary {
       background: var(--warm-cream-alt);
@@ -7346,6 +7350,32 @@
       const v = (item.image.match(/\?v=\d+/) || [''])[0];
       return `catalogue/img/colours/${item.photoKey}-${colourId}.jpg${v}`;
     }
+    // Colour each card was last switched to, so the Customize pop-up opens on the same colour.
+    const CARD_COLOUR = {};
+    function cardColourDots(item) {
+      const native = CATALOGUE_COLOURS.native[item.photoKey];
+      if (!native) return '';
+      const current = CARD_COLOUR[item.id] || native;
+      const isUr = currentLang === 'ur';
+      return `<div class="card-swatches" role="group" aria-label="${isUr ? 'کپڑے کا رنگ' : 'Fabric colour'}">${CATALOGUE_COLOURS.list.map(c =>
+        `<button type="button" class="card-swatch${c.id === current ? ' active' : ''}" style="background:${c.hex}" title="${isUr ? c.name_ur : c.name}" aria-label="${isUr ? c.name_ur : c.name}" aria-pressed="${c.id === current}" onclick="pickCardColour(this, ${item.id}, '${c.id}')"></button>`).join('')}</div>`;
+    }
+    function pickCardColour(btn, itemId, colourId) {
+      const item = CATALOGUE_ITEMS.find(x => x.id === itemId);
+      const card = btn.closest('.cat-item-card');
+      if (!item || !card) return;
+      CARD_COLOUR[itemId] = colourId;
+      const src = colourPhoto(item, colourId);
+      const img = card.querySelector('.cat-card-img');
+      const prev = card.querySelector('.cat-card-preview');
+      if (img) img.src = src;
+      if (prev) prev.style.setProperty('--photo', `url('${src}')`);
+      card.querySelectorAll('.card-swatch').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
 
     // FURNITURE CATALOGUE LOGIC
     let catFilter = { collection: 'all', room: 'all', tier: 'all' };
@@ -7463,10 +7493,11 @@
           : renderFurnitureSVG(item.icon, item.tier);
 
         return `
-          <div class="cat-item-card">
+          <div class="cat-item-card" data-item="${item.id}">
             <div class="cat-card-preview${item.image ? ' photo-fit' : ''}"${item.image ? ` style="--photo:url('${item.image}')"` : ''}>
               ${previewContent}
             </div>
+            ${cardColourDots(item)}
             <div class="cat-card-body">
               <div class="cat-meta-row">
                 <span class="cat-tier-badge" style="background:${tierBg}; color:${tierColor};">${tierLabel}</span>
@@ -8840,6 +8871,7 @@ function renderColourPicker(item) {
   });
   block.hidden = false;
   updateColourName();
+  if (CARD_COLOUR[item.id] && CARD_COLOUR[item.id] !== native) selectCustomizerColour(CARD_COLOUR[item.id]);
 }
 
 function updateColourName() {

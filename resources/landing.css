@@ -89,3 +89,13 @@ footer.site a { color: var(--ink-soft); }
 /* Design pages */
 .hero-img { margin: 6px 0 20px; background: #fbf8f3; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .hero-img img { width: 100%; height: auto; }
+
+/* Colour swatches on design pages */
+.colour-pick { margin: -6px 0 20px; }
+.colour-label { margin: 0 0 10px; font-size: 15px; }
+.colour-label b { color: var(--terra); }
+.swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+.swatch { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--line); cursor: pointer; padding: 0; }
+.swatch.active { box-shadow: 0 0 0 2.5px var(--terra); }
+.swatch:focus-visible { outline: 2px solid var(--terra); outline-offset: 3px; }
+.colour-note { margin: 10px 0 0; font-size: 13px; color: #6b6b6b; }

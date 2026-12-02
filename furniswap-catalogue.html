@@ -151,6 +151,10 @@ nav.scrolled{background:rgba(245,239,230,0.92);backdrop-filter:blur(12px);paddin
 .cat-photo{aspect-ratio:16/10;background:var(--cream-dark);overflow:hidden;position:relative;isolation:isolate;}
 .cat-photo::before{content:"";position:absolute;inset:-24px;z-index:-1;background:var(--photo) center/cover no-repeat;filter:blur(18px) saturate(1.05);opacity:0.55;}
 .cat-photo img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;transition:transform 0.45s ease;}
+.card-swatches{display:flex;gap:8px;padding:12px 20px 0;}
+.card-swatch{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);cursor:pointer;padding:0;}
+.card-swatch.active{box-shadow:0 0 0 2px var(--terra);}
+.card-swatch:focus-visible{outline:2px solid var(--terra);outline-offset:2px;}
 .cat-card:hover .cat-photo img{transform:scale(1.02);}
 .cat-badge{font-size:10px;padding:3px 10px;border-radius:12px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;background:rgba(196,92,42,0.1);color:var(--terra);}
 
@@ -370,9 +374,55 @@ Object.keys(DESIGNS).forEach(key => {
     const code = COLLECTIONS[key].code(n);
     // Same slug rule as tools/gen-designs.sh, which builds the page for each design
     const page = 'designs/' + (code + '-' + name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code, name, desc, image: `catalogue/img/${key}-${n}.jpg?v=20261204`, page });
+    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code, name, desc, image: `catalogue/img/${key}-${n}.jpg?v=20261204`, photoKey: `${key}-${n}`, page });
   });
 });
+
+// Fabric colours, kept in step with CATALOGUE_COLOURS in index.html and tools/colours.tsv.
+// The value is the colour the main photo already shows; the others load catalogue/img/colours/<photoKey>-<colour>.jpg.
+const COLOURS = {
+  list: [
+    { id: 'cream', name: 'Cream / Ivory', hex: '#EDE3D1' },
+    { id: 'taupe', name: 'Taupe',         hex: '#9A8878' },
+    { id: 'sage',  name: 'Sage Green',    hex: '#9FB19B' },
+    { id: 'rust',  name: 'Terracotta',    hex: '#B4562E' }
+  ],
+  native: {
+    'sofa-01': 'cream',
+    'lshape-03': 'cream'
+  }
+};
+function colourPhoto(item, colourId){
+  const native = COLOURS.native[item.photoKey];
+  if (!native || colourId === native) return item.image;
+  const v = (item.image.match(/\?v=\d+/) || [''])[0];
+  return `catalogue/img/colours/${item.photoKey}-${colourId}.jpg${v}`;
+}
+function cardColourDots(item){
+  const native = COLOURS.native[item.photoKey];
+  if (!native) return '';
+  return `<div class="card-swatches" role="group" aria-label="Fabric colour">${COLOURS.list.map(c =>
+    `<button type="button" class="card-swatch${c.id === native ? ' active' : ''}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}" aria-pressed="${c.id === native}" data-colour="${c.id}"></button>`).join('')}</div>`;
+}
+function pickCardColour(card, item, btn){
+  const c = COLOURS.list.find(x => x.id === btn.dataset.colour);
+  if (!c) return;
+  const src = colourPhoto(item, c.id);
+  const photo = card.querySelector('.cat-photo');
+  const img = photo && photo.querySelector('img');
+  if (img) img.src = src;
+  if (photo) photo.style.setProperty('--photo', `url('${src}')`);
+  card.querySelectorAll('.card-swatch').forEach(b => {
+    const on = b === btn;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const wa = card.querySelector('a[href^="https://wa.me/"]');
+  if (wa) {
+    if (!wa.dataset.base) wa.dataset.base = wa.getAttribute('href');
+    wa.setAttribute('href', wa.dataset.base + encodeURIComponent(` Fabric colour: ${c.name}.`));
+  }
+}
 
 function renderCatalogue(items){
   const grid=document.getElementById('catalogueGrid');
@@ -390,6 +440,7 @@ function renderCatalogue(items){
     card.dataset.collection=item.collection;
     card.innerHTML=`
       <a href="${item.page}" class="cat-photo" style="--photo:url('${item.image}');display:block;"><img src="${item.image}" alt="${item.name}, FurniSwap design ${item.code}" loading="lazy"></a>
+      ${cardColourDots(item)}
       <div style="padding:20px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
           <span class="cat-badge">${COLLECTIONS[item.collection].label} · ${item.code}</span>
@@ -406,6 +457,7 @@ function renderCatalogue(items){
           <a href="https://wa.me/923181955181?text=${wa}" target="_blank" rel="noopener" style="background:var(--terra);color:#fff;padding:10px 16px;border-radius:2px;text-decoration:none;font-size:12px;font-weight:500;white-space:nowrap;min-height:44px;display:flex;align-items:center;">Enquire →</a>
         </div>
       </div>`;
+    card.querySelectorAll(".card-swatch").forEach(b => b.addEventListener("click", () => pickCardColour(card, item, b)));
     grid.appendChild(card);
   });
 }
