@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B10 – Panelled Headboard Bed from your catalogue. Please send me a quote."
 LEAD="Vertical panels with a slim brass outline. Bed design <strong>B10</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-10.jpg?v=20261205" width="1229" height="768" alt="Panelled Headboard Bed, FurniSwap bed design B10" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-10.jpg?v=20261206" width="1229" height="768" alt="Panelled Headboard Bed, FurniSwap bed design B10" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

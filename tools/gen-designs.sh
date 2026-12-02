@@ -2,7 +2,7 @@
 # Generates one page source per catalogue design (tools/pages/designs/*.sh) from tools/designs.tsv.
 # Run automatically by tools/build-pages.sh. Edit designs.tsv, not the generated files.
 set -euo pipefail
-IMG_V="${IMG_V:-20261205}"
+IMG_V="${IMG_V:-20261206}"
 cd "$(dirname "$0")/.."
 OUT="tools/pages/designs"
 rm -rf "$OUT"; mkdir -p "$OUT"

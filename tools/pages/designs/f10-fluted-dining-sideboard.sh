@@ -13,7 +13,7 @@ MAIN_H="941"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design F10 – Fluted Dining Sideboard from your catalogue. Please send me a quote."
 LEAD="Four fluted doors, a stone top and tapered walnut legs. Furniture design <strong>F10</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/furniture-10.jpg?v=20261205" width="1506" height="941" alt="Fluted Dining Sideboard, FurniSwap furniture design F10" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/furniture-10.jpg?v=20261206" width="1506" height="941" alt="Fluted Dining Sideboard, FurniSwap furniture design F10" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

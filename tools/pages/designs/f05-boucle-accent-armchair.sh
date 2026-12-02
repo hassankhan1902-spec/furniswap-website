@@ -13,7 +13,7 @@ MAIN_H="941"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design F05 – Boucle Accent Armchair from your catalogue. Please send me a quote."
 LEAD="Rounded barrel chair in cream boucle on a walnut frame. Furniture design <strong>F05</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/furniture-05.jpg?v=20261205" width="1506" height="941" alt="Boucle Accent Armchair, FurniSwap furniture design F05" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/furniture-05.jpg?v=20261206" width="1506" height="941" alt="Boucle Accent Armchair, FurniSwap furniture design F05" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

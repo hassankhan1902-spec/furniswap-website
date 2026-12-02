@@ -13,7 +13,7 @@ MAIN_H="766"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design S03 – Minimalist Sofa from your catalogue. Please send me a quote."
 LEAD="Clean track arms on slim tapered legs. Modern Sofa design <strong>S03</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-03.jpg?v=20261205" width="1542" height="766" alt="Minimalist Sofa, FurniSwap modern sofa design S03" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-03.jpg?v=20261206" width="1542" height="766" alt="Minimalist Sofa, FurniSwap modern sofa design S03" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

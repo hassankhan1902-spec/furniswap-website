@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SITE="https://furniswap.pk"
 # Bump this whenever a catalogue photo changes, so browsers fetch the new file instead of a saved copy.
-export IMG_V="20261205"
+export IMG_V="20261206"
 WA_NUM="923181955181"
 
 esc() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }
