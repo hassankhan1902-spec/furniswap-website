@@ -4301,7 +4301,7 @@
 
     /* CUSTOMIZATION MODAL */
     .customizer-dialog {
-      max-width: 780px;
+      max-width: 460px;
       width: 92%;
       background: #FFFFFF;
       border-radius: var(--radius-lg);
@@ -4311,7 +4311,7 @@
     }
     .customizer-body {
       display: grid;
-      grid-template-columns: 1fr 1.3fr;
+      grid-template-columns: 1fr;
       gap: 28px;
       padding: 28px;
       max-height: 82vh;
@@ -6133,8 +6133,6 @@
             <img src="resources/photo-sofa.png" alt="Selected furniture design" id="custModalImg">
           </div>
           <div class="customizer-spec-summary">
-            <div style="font-weight:700; color:var(--charcoal); margin-bottom:4px;" data-i18n="cust_spec_heading">Active Custom Configuration</div>
-            <div id="custActiveSpecsSummary">Solid Sheesham &bull; Textured Linen (#E8DFD3) &bull; Standard Size &bull; Medium Ergonomic Foam</div>
             <div style="margin-top:10px; font-size:13px; font-weight:700; color:var(--terracotta);">
               <span data-i18n="cust_price_label">Price: </span>
               <span id="custCalculatedPrice" style="font-size:18px;">On request</span>
@@ -6144,102 +6142,8 @@
 
         <!-- RIGHT: Options Selector -->
         <div>
-          <!-- Wood Species -->
-          <div class="custom-options-group">
-            <div class="custom-options-title">
-              <span data-i18n="cust_wood_title">1. Wood Species &amp; Stain</span>
-              <span id="custSelectedWoodLabel" style="color:var(--terracotta); text-transform:none; font-weight:600;">Solid Acacia</span>
-            </div>
-            <div class="swatch-picker-row" id="woodSwatchesRow">
-              <button type="button" class="swatch-btn" onclick="selectCustOption('wood', 'sheesham', this)">
-                <span class="swatch-circle" style="background:#8B4513;"></span>
-                <span data-i18n="wood_sheesham">Sheesham Wood</span>
-              </button>
-              <button type="button" class="swatch-btn active" onclick="selectCustOption('wood', 'acacia', this)">
-                <span class="swatch-circle" style="background:#A0522D;"></span>
-                <span data-i18n="wood_acacia">Solid Acacia</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('wood', 'walnut', this)">
-                <span class="swatch-circle" style="background:#4A2E18;"></span>
-                <span data-i18n="wood_walnut">Dark Walnut</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('wood', 'teak', this)">
-                <span class="swatch-circle" style="background:#B8860B;"></span>
-                <span data-i18n="wood_teak">Teak / Matte Oak</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Fabric & Upholstery -->
-          <div class="custom-options-group">
-            <div class="custom-options-title">
-              <span data-i18n="cust_fabric_title">2. Fabric &amp; Upholstery Finish</span>
-              <span id="custSelectedFabricLabel" style="color:var(--terracotta); text-transform:none; font-weight:600;">Textured Linen</span>
-            </div>
-            <div class="swatch-picker-row" id="fabricSwatchesRow">
-              <button type="button" class="swatch-btn active" onclick="selectCustOption('fabric', 'linen', this)">
-                <span class="swatch-circle" style="background:#E8DFD3;"></span>
-                <span data-i18n="fab_linen">Textured Linen (#E8DFD3)</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('fabric', 'rust', this)">
-                <span class="swatch-circle" style="background:#C45C2A;"></span>
-                <span data-i18n="fab_rust">Terracotta Rust (#C45C2A)</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('fabric', 'sage', this)">
-                <span class="swatch-circle" style="background:#4A6741;"></span>
-                <span data-i18n="fab_sage">Forest Sage (#4A6741)</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('fabric', 'charcoal', this)">
-                <span class="swatch-circle" style="background:#1A1A1A;"></span>
-                <span data-i18n="fab_charcoal">Charcoal Tweed</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('fabric', 'leatherette', this)">
-                <span class="swatch-circle" style="background:#5C4033;"></span>
-                <span data-i18n="fab_leatherette">Premium Leatherette</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Dimension Sizing -->
-          <div class="custom-options-group">
-            <div class="custom-options-title">
-              <span data-i18n="cust_dim_title">3. Dimensions &amp; Room Scale</span>
-              <span id="custSelectedDimLabel" style="color:var(--terracotta); text-transform:none; font-weight:600;">Standard</span>
-            </div>
-            <div class="swatch-picker-row" id="dimSwatchesRow">
-              <button type="button" class="swatch-btn active" onclick="selectCustOption('dim', 'standard', this)">
-                <span data-i18n="dim_std">Standard Dimensions</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('dim', 'compact', this)">
-                <span data-i18n="dim_compact">Compact Fit (-5% footprint)</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('dim', 'grand', this)">
-                <span data-i18n="dim_grand">Grand Oversized (+10%)</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Cushion Firmness -->
-          <div class="custom-options-group">
-            <div class="custom-options-title">
-              <span data-i18n="cust_foam_title">4. Foam Firmness &amp; Cushions</span>
-              <span id="custSelectedFoamLabel" style="color:var(--terracotta); text-transform:none; font-weight:600;">Medium Ergonomic</span>
-            </div>
-            <div class="swatch-picker-row" id="foamSwatchesRow">
-              <button type="button" class="swatch-btn active" onclick="selectCustOption('foam', 'medium', this)">
-                <span data-i18n="foam_med">Medium Ergonomic</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('foam', 'firm', this)">
-                <span data-i18n="foam_firm">High-Density Firm</span>
-              </button>
-              <button type="button" class="swatch-btn" onclick="selectCustOption('foam', 'plush', this)">
-                <span data-i18n="foam_plush">Cloud Soft Plush</span>
-              </button>
-            </div>
-          </div>
-
           <!-- Actions -->
-          <div style="display:flex; gap:10px; margin-top:24px; flex-wrap:wrap;">
+          <div style="display:flex; gap:10px; margin-top:0; flex-wrap:wrap;">
             <button class="btn-primary" onclick="sendCustomPieceWhatsApp()" style="flex:1; justify-content:center;">
               <span data-i18n="cust_btn_wa">Enquire on WhatsApp</span>
             </button>
@@ -8854,10 +8758,6 @@ function openCustomizerModal(itemId) {
   const item = CATALOGUE_ITEMS.find(x => x.id === parseInt(itemId)) || CATALOGUE_ITEMS[0];
   customizerState.itemId = item.id;
   customizerState.item = item;
-  customizerState.wood = 'acacia';
-  customizerState.fabric = 'linen';
-  customizerState.dim = 'standard';
-  customizerState.foam = 'medium';
 
   const modal = document.getElementById('customizationModal');
   const title = document.getElementById('custModalTitle');
@@ -8867,12 +8767,6 @@ function openCustomizerModal(itemId) {
   if (img) img.src = item.image || 'resources/photo-sofa.png';
   const imgWrap = document.getElementById('custModalImgWrap');
   if (imgWrap) imgWrap.style.setProperty('--photo', `url('${item.image || 'resources/photo-sofa.png'}')`);
-
-  // Reset swatch active states
-  selectCustOption('wood', 'acacia', document.querySelector('#woodSwatchesRow .swatch-btn:nth-child(2)'));
-  selectCustOption('fabric', 'linen', document.querySelector('#fabricSwatchesRow .swatch-btn:nth-child(1)'));
-  selectCustOption('dim', 'standard', document.querySelector('#dimSwatchesRow .swatch-btn:nth-child(1)'));
-  selectCustOption('foam', 'medium', document.querySelector('#foamSwatchesRow .swatch-btn:nth-child(1)'));
 
   recalculateCustomPrice();
 
@@ -8886,57 +8780,19 @@ function closeCustomizerModal() {
   document.body.style.overflow = '';
 }
 
-function selectCustOption(category, value, btn) {
-  customizerState[category] = value;
-  const parent = btn ? btn.parentElement : null;
-  if (parent) {
-    parent.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-  }
-
-  // Update labels
-  const labelMap = {
-    wood: { sheesham: 'Solid Sheesham', acacia: 'Solid Acacia', walnut: 'Dark Walnut', teak: 'Teak / Matte Oak' },
-    fabric: { linen: 'Textured Linen (#E8DFD3)', rust: 'Terracotta Rust Velvet (#C45C2A)', sage: 'Forest Sage (#4A6741)', charcoal: 'Charcoal Tweed', leatherette: 'Premium Leatherette' },
-    dim: { standard: 'Standard Dimensions', compact: 'Compact Fit (-5%)', grand: 'Grand Oversized (+10%)' },
-    foam: { medium: 'Medium Ergonomic', firm: 'High-Density Firm', plush: 'Cloud Soft Plush' }
-  };
-
-  const lblId = 'custSelected' + category.charAt(0).toUpperCase() + category.slice(1) + 'Label';
-  const lblEl = document.getElementById(lblId);
-  if (lblEl && labelMap[category]) lblEl.textContent = labelMap[category][value] || value;
-
-  recalculateCustomPrice();
-}
-
 function recalculateCustomPrice() {
   const item = customizerState.item || CATALOGUE_ITEMS[0];
   const priceEl = document.getElementById('custCalculatedPrice');
-  const summaryEl = document.getElementById('custActiveSpecsSummary');
-  const specs = `${item.name} &bull; ${customizerState.wood.toUpperCase()} &bull; ${customizerState.fabric.toUpperCase()} &bull; ${customizerState.dim.toUpperCase()} &bull; ${customizerState.foam.toUpperCase()} FOAM`;
 
   // Catalogue designs are price on request: no rupee total, the quote comes on WhatsApp.
   if (!item.priceMin) {
     customizerState.calculatedPrice = null;
     if (priceEl) priceEl.textContent = currentLang === 'ur' ? 'درخواست پر، واٹس ایپ پر قیمت لیں' : 'On request, get a quote on WhatsApp';
-    if (summaryEl) summaryEl.innerHTML = specs;
     return;
   }
 
-  let price = item.priceMin;
-
-  // Add-ons
-  if (customizerState.wood === 'walnut') price += 4000;
-  if (customizerState.wood === 'teak') price += 6000;
-  if (customizerState.fabric === 'leatherette') price += 3500;
-  if (customizerState.dim === 'grand') price += 5000;
-  if (customizerState.foam === 'firm') price += 3500;
-  if (customizerState.foam === 'plush') price += 4500;
-
-  customizerState.calculatedPrice = price;
-
-  if (priceEl) priceEl.textContent = 'Rs. ' + price.toLocaleString('en-PK');
-  if (summaryEl) summaryEl.innerHTML = specs;
+  customizerState.calculatedPrice = item.priceMin;
+  if (priceEl) priceEl.textContent = 'Rs. ' + item.priceMin.toLocaleString('en-PK');
 }
 
 function sendCustomPieceWhatsApp() {
@@ -8948,19 +8804,11 @@ function sendCustomPieceWhatsApp() {
 
   let msg = '';
   if (isUr) {
-    msg = `السلام علیکم فرنی سواپ! میں نے کسٹم فرنیچر ڈیزائن منتخب کیا ہے:
+    msg = `السلام علیکم فرنی سواپ! میں نے کیٹلاگ سے ایک ڈیزائن منتخب کیا ہے:
 • ڈیزائن: ${design}
-• لکڑی: ${customizerState.wood}
-• فیبرک: ${customizerState.fabric}
-• پیمائش: ${customizerState.dim}
-• فوم: ${customizerState.foam}
 ${hasPrice ? `• کل کسٹم قیمت: Rs. ${customizerState.calculatedPrice.toLocaleString()}\n` : ''}براہِ کرم قیمت، تیاری کی مدت اور بکنگ کی تفصیل بتائیں۔`;
   } else {
-    msg = `Hi FurniSwap! I customized design ${design} from your catalogue:
-• Wood: ${customizerState.wood}
-• Fabric: ${customizerState.fabric}
-• Sizing: ${customizerState.dim}
-• Foam: ${customizerState.foam}
+    msg = `Hi FurniSwap! I am interested in design ${design} from your catalogue.
 ${hasPrice ? `• Total Customized Price: Rs. ${customizerState.calculatedPrice.toLocaleString()}\n` : ''}Please send me a quote, the workshop timeline and the booking process!`;
   }
 
