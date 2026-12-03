@@ -376,7 +376,7 @@ Object.keys(DESIGNS).forEach(key => {
     const code = COLLECTIONS[key].code(n);
     // Same slug rule as tools/gen-designs.sh, which builds the page for each design
     const page = 'designs/' + (code + '-' + name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code, name, desc, image: `catalogue/img/${key}-${n}.jpg?v=20261207`, photoKey: `${key}-${n}`, page });
+    catalogueItems.push({ id: catalogueItems.length + 1, collection: key, code, name, desc, image: `catalogue/img/${key}-${n}.jpg?v=20261208`, photoKey: `${key}-${n}`, page });
   });
 });
 
@@ -386,6 +386,7 @@ const COLOURS = {
   list: [
     { id: 'cream', name: 'Cream / Ivory', hex: '#EDE3D1' },
     { id: 'taupe', name: 'Taupe',         hex: '#9A8878' },
+    { id: 'mustard', name: 'Mustard', hex: '#C58B3A' },
     { id: 'charcoal', name: 'Charcoal Grey', hex: '#4A4A4D' },
     { id: 'sage',  name: 'Sage Green',    hex: '#9FB19B' },
     { id: 'rust',  name: 'Terracotta',    hex: '#B4562E' }
@@ -415,7 +416,8 @@ const COLOURS = {
     'dining-07': 'cream',
     'dining-08': 'cream',
     'dining-09': 'cream',
-    'dining-10': 'cream'
+    'dining-10': 'cream',
+    'sofa-06': 'mustard'
   },
   // The colours each sofa offers, in order: its own colour plus clearly different ones, no repeats.
   sets: {
@@ -443,7 +445,8 @@ const COLOURS = {
     'dining-07': ['cream', 'charcoal', 'sage', 'rust'],
     'dining-08': ['cream', 'charcoal', 'sage', 'rust'],
     'dining-09': ['cream', 'charcoal', 'sage', 'rust'],
-    'dining-10': ['cream', 'charcoal', 'sage', 'rust']
+    'dining-10': ['cream', 'charcoal', 'sage', 'rust'],
+    'sofa-06': ['mustard', 'cream', 'charcoal', 'sage']
   }
 };
 function colourChoices(item){

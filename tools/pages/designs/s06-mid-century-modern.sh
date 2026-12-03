@@ -8,12 +8,12 @@ CRUMB="Mid-Century Modern"
 PARENT_NAME="Designs"
 PARENT_URL="furniswap-catalogue"
 MAIN_IMG="catalogue/img/sofa-06.jpg"
-MAIN_W="1542"
-MAIN_H="766"
+MAIN_W="1376"
+MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design S06 – Mid-Century Modern from your catalogue. Please send me a quote."
 LEAD="Button-tufted back on splayed wooden legs. Modern Sofa design <strong>S06</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/sofa-06.jpg?v=20261207" width="1542" height="766" alt="Mid-Century Modern, FurniSwap modern sofa design S06" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img id="heroPhoto" src="/catalogue/img/sofa-06.jpg?v=20261208" width="1376" height="768" alt="Mid-Century Modern, FurniSwap modern sofa design S06" fetchpriority="high"></figure><div class="colour-pick"><p class="colour-label">Colour: <b class="colour-name">Mustard</b></p><div class="swatches" role="group" aria-label="Fabric colour"><button type="button" class="swatch active" style="background:#C58B3A" data-src="/catalogue/img/sofa-06.jpg?v=20261208" data-name="Mustard" title="Mustard" aria-label="Mustard" aria-pressed="true"></button><button type="button" class="swatch" style="background:#EDE3D1" data-src="/catalogue/img/colours/sofa-06-cream.jpg?v=20261208" data-name="Cream / Ivory" title="Cream / Ivory" aria-label="Cream / Ivory" aria-pressed="false"></button><button type="button" class="swatch" style="background:#4A4A4D" data-src="/catalogue/img/colours/sofa-06-charcoal.jpg?v=20261208" data-name="Charcoal Grey" title="Charcoal Grey" aria-label="Charcoal Grey" aria-pressed="false"></button><button type="button" class="swatch" style="background:#9FB19B" data-src="/catalogue/img/colours/sofa-06-sage.jpg?v=20261208" data-name="Sage Green" title="Sage Green" aria-label="Sage Green" aria-pressed="false"></button></div><p class="colour-note">Tap a colour to see the Mid-Century Modern in it. We confirm the exact shade with a fabric swatch before we start.</p></div><script src="/resources/colour-pick.js?v=20261208" defer></script>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B03 – Floating Platform Bed from your catalogue. Please send me a quote."
 LEAD="Walnut platform with warm under-bed lighting. Bed design <strong>B03</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img src="/catalogue/img/bed-03.jpg?v=20261207" width="1229" height="768" alt="Floating Platform Bed, FurniSwap bed design B03" fetchpriority="high"></figure>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-03.jpg?v=20261208" width="1229" height="768" alt="Floating Platform Bed, FurniSwap bed design B03" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>

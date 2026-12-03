@@ -2,7 +2,7 @@
 # Generates one page source per catalogue design (tools/pages/designs/*.sh) from tools/designs.tsv.
 # Run automatically by tools/build-pages.sh. Edit designs.tsv, not the generated files.
 set -euo pipefail
-IMG_V="${IMG_V:-20261207}"
+IMG_V="${IMG_V:-20261208}"
 cd "$(dirname "$0")/.."
 OUT="tools/pages/designs"
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -23,9 +23,9 @@ declare -A MADE=(
 )
 
 # Designs that have fabric-colour photos (see tools/colours.tsv and catalogue/img/colours/)
-declare -A COLNAME=( [cream]="cream / ivory" [taupe]="taupe" [charcoal]="charcoal grey" [sage]="sage green" [rust]="terracotta" )
-declare -A COLLABEL=( [cream]="Cream / Ivory" [taupe]="Taupe" [charcoal]="Charcoal Grey" [sage]="Sage Green" [rust]="Terracotta" )
-declare -A COLHEX=( [cream]="#EDE3D1" [taupe]="#9A8878" [charcoal]="#4A4A4D" [sage]="#9FB19B" [rust]="#B4562E" )
+declare -A COLNAME=( [cream]="cream / ivory" [taupe]="taupe" [mustard]="mustard" [charcoal]="charcoal grey" [sage]="sage green" [rust]="terracotta" )
+declare -A COLLABEL=( [cream]="Cream / Ivory" [taupe]="Taupe" [mustard]="Mustard" [charcoal]="Charcoal Grey" [sage]="Sage Green" [rust]="Terracotta" )
+declare -A COLHEX=( [cream]="#EDE3D1" [taupe]="#9A8878" [mustard]="#C58B3A" [charcoal]="#4A4A4D" [sage]="#9FB19B" [rust]="#B4562E" )
 declare -A NATIVECOL=()
 declare -A COLSET=()
 if [[ -f tools/colours.tsv ]]; then
