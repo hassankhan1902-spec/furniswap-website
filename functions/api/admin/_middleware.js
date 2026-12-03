@@ -1,12 +1,14 @@
-// Every /api/admin/* request must carry a valid Cloudflare Access login.
-import { verifyAccess } from '../../_lib/access.js';
+// Every /api/admin/* request must carry a valid admin session (the shared
+// admin password, see functions/_lib/adminauth.js and /api/admin-login).
+import { verifyAdminSession } from '../../_lib/adminauth.js';
 import { hasGoogleCredentials } from '../../_lib/drive.js';
 
 export async function onRequest(context) {
-  const auth = await verifyAccess(context.request, context.env);
-  if (!auth.ok) return adminJson(auth.status, { ok: false, error: auth.error });
+  const auth = await verifyAdminSession(context.request, context.env);
+  if (!auth.ok) return adminJson(auth.status, { ok: false, error: auth.error, code: auth.code });
   if (!hasGoogleCredentials(context.env)) return adminJson(503, { ok: false, error: 'Google Drive is not configured.' });
-  context.data.adminEmail = auth.email;
+  // Shared password: actions are recorded as "team" rather than a person.
+  context.data.adminEmail = 'team';
   try {
     return await context.next();
   } catch (err) {

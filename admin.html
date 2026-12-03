@@ -126,6 +126,15 @@
     .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
     .hint { font-size: 12.5px; color: var(--muted); }
     .btn.new { background: #1F8B4C; }
+    .login-bg { position: fixed; inset: 0; background: var(--cream); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .login-bg[hidden] { display: none; }
+    .login { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 24px; width: min(380px, 100%); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+    .login img { height: 34px; margin-bottom: 10px; }
+    .login h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 26px; margin: 0 0 4px; }
+    .login input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; margin: 14px 0 10px; }
+    .login input:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px var(--terracotta-soft); }
+    .login .btn { width: 100%; padding: 11px; }
+    .login .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 10px; }
     .row.fresh { border-color: #1F8B4C; box-shadow: 0 0 0 3px rgba(31, 139, 76, 0.18); }
     .nq input[type=text], .nq input[type=tel], .nq select { width: 100%; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; background: #fff; color: var(--ink); }
     .nq input:focus, .nq select:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px var(--terracotta-soft); }
@@ -154,8 +163,21 @@
       <button class="btn new" id="newQuoteBtn" type="button">+ New quote</button>
       <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
+      <button class="btn secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
   </header>
+
+  <div class="login-bg" id="loginScreen" hidden>
+    <form class="login" id="loginForm" autocomplete="on">
+      <img src="resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap">
+      <h2>Quote Review</h2>
+      <p class="hint" style="margin:0;">Enter the admin password.</p>
+      <input type="text" name="username" value="FurniSwap admin" autocomplete="username" hidden>
+      <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Password" required>
+      <button class="btn" type="submit" id="loginBtn">Sign in</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </div>
 
   <main>
     <div id="notice"></div>
@@ -221,10 +243,44 @@
       if (!res.ok || !data || data.ok === false) {
         const err = new Error((data && data.error) || `Request failed (${res.status})`);
         err.status = res.status; err.code = data && data.code;
+        if (err.code === 'login_required' || err.code === 'password_not_set') showLogin(err);
         throw err;
       }
       return data;
     }
+
+    // ------------------------------------------------------------ password sign-in
+    function showLogin(err) {
+      const scr = $('loginScreen');
+      if (!scr.hidden) return;
+      scr.hidden = false;
+      $('loginErr').textContent = err && err.code === 'password_not_set'
+        ? 'The admin password has not been set up in Cloudflare yet.'
+        : (err && /expired/i.test(err.message) ? err.message : '');
+      setTimeout(() => $('loginPassword').focus(), 50);
+    }
+    $('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('loginBtn').disabled = true; $('loginErr').textContent = '';
+      try {
+        const res = await fetch('/api/admin-login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('loginPassword').value }) });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+          $('loginPassword').value = '';
+          $('loginScreen').hidden = true;
+          load();
+        } else {
+          $('loginErr').textContent = (data && data.error) || 'Could not sign in. Try again.';
+          $('loginPassword').select();
+        }
+      } catch (err) {
+        $('loginErr').textContent = 'Network problem. Check the connection and try again.';
+      } finally { $('loginBtn').disabled = false; }
+    });
+    $('logoutBtn').addEventListener('click', async () => {
+      try { await fetch('/api/admin-login', { method: 'DELETE', credentials: 'same-origin' }); } catch (e) { /* ignore */ }
+      location.reload();
+    });
 
     function notice(msg, isErr) {
       $('notice').innerHTML = msg ? `<div class="notice${isErr ? ' err' : ''}">${esc(msg)}</div>` : '';
@@ -251,7 +307,8 @@
       } catch (err) {
         if (seq !== loadSeq) return;
         if (!more) $('list').innerHTML = '';
-        notice(err.status === 401 || err.status === 403 ? `${err.message} Reload the page to log in again.` : err.message, true);
+        if (err.code === 'login_required' || err.code === 'password_not_set') { notice(''); return; }
+        notice(err.message, true);
         if ($('moreBtn')) $('moreBtn').disabled = false;
       }
     }
@@ -960,7 +1017,8 @@
           freshFolder = data.folderId;
           tab = 'review'; items = []; nextPageToken = null; load();
         } else {
-          nq.msg = (xhr.status === 401 || xhr.status === 403) ? 'Your sign-in expired. Reload the page, sign in, and try again. Your details here are kept until you reload.' : ((data && data.error) || 'Could not save. Check the connection and press Save again.');
+          if (data && data.code === 'login_required') showLogin({ code: 'login_required', message: 'Your sign-in expired. Enter the password, then press Save quote again.' });
+          nq.msg = (data && data.code === 'login_required') ? 'Your sign-in expired: enter the password, then press Save quote again. Your details here are kept.' : ((data && data.error) || 'Could not save. Check the connection and press Save again.');
         }
         renderNewQuote();
       };
