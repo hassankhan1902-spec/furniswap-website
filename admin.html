@@ -161,6 +161,7 @@
       <h1>Quote Review</h1>
       <span class="who" id="who"></span>
       <button class="btn new" id="newQuoteBtn" type="button">+ New quote</button>
+      <button class="btn secondary" id="bulkApproveBtn" type="button" title="Approves every 'Ready to review' quote on this page at the middle of the AI range. Sending is still done per quote.">Approve all ready</button>
       <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
       <button class="btn secondary" id="logoutBtn" type="button">Sign out</button>
@@ -366,6 +367,26 @@
       if (b) openDetail(b.dataset.folder);
     });
     $('refreshBtn').addEventListener('click', () => load());
+
+    $('bulkApproveBtn').addEventListener('click', async () => {
+      const ready = items.filter(i => i.status === 'priced' && i.minCredit != null && i.maxCredit != null);
+      if (!ready.length) { window.alert('No priced quotes are waiting for review on this page.'); return; }
+      const mid = i => Math.round((i.minCredit + i.maxCredit) / 2 / 500) * 500;
+      if (!window.confirm(`Approve ${ready.length} quote${ready.length > 1 ? 's' : ''} at the middle of the AI range?\n\n` + ready.map(i => `${i.id} ${i.customerName}: Rs ${mid(i).toLocaleString('en-PK')}`).join('\n') + '\n\nThey are not sent to customers yet.')) return;
+      const btn = $('bulkApproveBtn');
+      btn.disabled = true;
+      let failed = 0;
+      for (const [n, i] of ready.entries()) {
+        btn.textContent = `Approving ${n + 1}/${ready.length}…`;
+        try {
+          await api(`/api/admin/submissions/${encodeURIComponent(i.folderId)}`, { method: 'POST', body: JSON.stringify({ action: 'approve', finalCredit: mid(i), note: '' }) });
+        } catch { failed++; }
+      }
+      btn.disabled = false;
+      btn.textContent = 'Approve all ready';
+      if (failed) window.alert(`${failed} quote${failed > 1 ? 's' : ''} could not be approved. Refresh and check.`);
+      load();
+    });
 
     // ------------------------------------------------------------ detail
     let current = null;
