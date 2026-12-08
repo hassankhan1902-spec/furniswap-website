@@ -150,6 +150,7 @@
     .rt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     .rt-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
     .rt-grid input, .rt-grid select { width: 100%; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; color: var(--ink); background: #fff; }
+    .rt-photo { display: block; width: 100%; max-width: 380px; height: auto; border-radius: 8px; margin-bottom: 8px; }
     .rt-maker { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .rt-link { border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--terracotta); cursor: pointer; }
     @media (max-width: 600px) {
@@ -770,6 +771,15 @@
       })).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
     }
 
+    // The catalogue photo for a design code (s01, fs-l01, d01, b01, f01).
+    const RATE_PHOTOS = { s: 'sofa', 'fs-l': 'lshape', d: 'dining', b: 'bed', f: 'furniture' };
+    function ratePhoto(d) {
+      const m = /^(fs-l|[sdbf])(0[1-9]|10)$/.exec(d.code);
+      if (!m) return '';
+      const src = `catalogue/img/${RATE_PHOTOS[m[1]]}-${m[2]}.jpg?v=20261208`;
+      return `<a href="${src}" target="_blank" rel="noopener"><img class="rt-photo" src="${src}" alt="${esc(d.product)}" loading="lazy" onerror="this.parentNode.remove()"></a>`;
+    }
+
     function ratePart(p) {
       const r = p.now;
       const old = (Date.now() - Date.parse(r.quoted_on)) / 86400000 > RATE_OLD_DAYS;
@@ -796,6 +806,7 @@
       $('rtList').innerHTML = list.length ? list.map(d => `
         <div class="card">
           <h3>${esc(d.code)} · ${esc(d.category)}</h3>
+          ${ratePhoto(d)}
           <b>${esc(d.product)}</b>${d.size ? ` <span class="hint">${esc(d.size)}</span>` : ''}
           ${d.makers.map((m, i) => `
             <div class="rt-maker">
