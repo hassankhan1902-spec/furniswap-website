@@ -151,6 +151,7 @@
     .rt-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
     .rt-grid input, .rt-grid select { width: 100%; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; color: var(--ink); background: #fff; }
     .rt-photo { display: block; width: 100%; max-width: 380px; height: auto; border-radius: 8px; margin-bottom: 8px; }
+    .rt-sell { width: 108px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; text-align: right; background: #fff; }
     .rt-maker { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .rt-link { border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--terracotta); cursor: pointer; }
     @media (max-width: 600px) {
@@ -739,13 +740,16 @@
     $('libraryBtn').addEventListener('click', openLibrary);
 
     // ------------------------------------------------------------ manufacturer rates
-    // What manufacturers charge us. Customer price = cost + margin %.
+    // What manufacturers charge us. Selling price = cost + profit %, unless a
+    // price was typed for that part.
     const RATE_OLD_DAYS = 90;
     const RATE_CATEGORIES = ['Sofas', 'L-shaped sofas', 'Dining', 'Beds', 'Furniture'];
-    let rateData = { rates: [], margin: 0 };
+    let rateData = { rates: [], margin: 0, selling: {} };
     const rateFilter = { q: '', category: '', maker: '' };
     const lower = s => String(s || '').toLowerCase();
-    const withMargin = n => n * (1 + rateData.margin / 100);
+    const withMargin = n => Math.round(n * (1 + rateData.margin / 100));
+    const sellKey = r => `${r.code}|${lower(r.component)}`;
+    const sellPrice = r => (rateData.selling || {})[sellKey(r)] || withMargin(r.unit_price);
     const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
     // Designs → manufacturers → parts. Rows arrive newest first, so the first
@@ -766,7 +770,8 @@
         ...d,
         makers: [...d.makers.values()].map(m => {
           const parts = [...m.parts.values()].sort((a, b) => b.now.qty - a.now.qty || b.now.unit_price - a.now.unit_price);
-          return { name: m.name, parts, total: parts.reduce((s, p) => s + p.now.unit_price * p.now.qty, 0) };
+          const sum = price => parts.reduce((s, p) => s + price(p.now) * p.now.qty, 0);
+          return { name: m.name, parts, total: sum(r => r.unit_price), selling: sum(sellPrice) };
         }).sort((a, b) => a.total - b.total),
       })).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
     }
@@ -792,6 +797,8 @@
           ${history ? `<details><summary class="hint">Older rates (${esc(p.history.length)})</summary>${history}</details>` : ''}
         </td>
         <td class="num">${rs(r.unit_price)}${r.qty ? '' : '<div class="hint">not in total</div>'}</td>
+        <td class="num"><input type="number" class="rt-sell" min="1" step="1" inputmode="numeric" aria-label="Selling price" data-rate-sell="${esc(r.id)}" value="${esc(sellPrice(r))}">
+          <div class="hint">${(rateData.selling || {})[sellKey(r)] ? 'your price' : `+${esc(rateData.margin)}%`}</div></td>
       </tr>`;
     }
 
@@ -809,9 +816,9 @@
           ${d.makers.map((m, i) => `
             <div class="rt-maker">
               <b>${esc(m.name)}${d.makers.length > 1 && i === 0 ? ' <span class="flag">Lowest total</span>' : ''}</b>
-              <span>Cost <b>${rs(m.total)}</b> · Customer <b>${rs(withMargin(m.total))}</b></span>
+              <span>Cost <b>${rs(m.total)}</b> · Selling <b>${rs(m.selling)}</b> · Profit <b>${rs(m.selling - m.total)}</b></span>
             </div>
-            <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Rate</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`).join('')}
+            <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Cost</th><th class="num">Selling (Rs)</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`).join('')}
         </div>`).join('') : `<p class="empty">${rateData.rates.length ? 'No design matches.' : 'No rates yet. Add the first one above.'}</p>`;
     }
 
@@ -826,9 +833,9 @@
             <label>Search<input type="search" id="rtSearch" placeholder="Name or code" value="${esc(rateFilter.q)}"></label>
             <label>Category<select id="rtCategory">${opts([['', 'All'], ...categories.map(c => [c, c])], rateFilter.category)}</select></label>
             <label>Manufacturer<select id="rtMaker">${opts([['', 'All'], ...makers], rateFilter.maker)}</select></label>
-            <label>Margin % on cost<input type="number" id="rtMargin" min="0" max="500" step="1" inputmode="decimal" value="${esc(rateData.margin)}"></label>
+            <label>Profit % on cost<input type="number" id="rtMargin" min="0" max="500" step="1" inputmode="decimal" value="${esc(rateData.margin)}"></label>
           </div>
-          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 0;">Customer price = cost + margin. Changing the margin saves it.</p>
+          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 0;">Selling price = cost + profit %. Type over any selling price to set your own; clear it to go back.</p>
         </div>
         <details class="card" id="rtAdd">
           <summary><b>Add or update a rate</b></summary>
@@ -862,7 +869,7 @@
         try {
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', value: e.target.value }) });
           rateData.margin = Number(e.target.value);
-          $('rtMsg').textContent = 'Margin saved.';
+          $('rtMsg').textContent = 'Profit % saved.';
           renderRateList();
         } catch (err) { $('rtMsg').textContent = err.message; }
       });
@@ -881,6 +888,17 @@
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'add', rate }) });
           await loadRates();
         } catch (err) { $('rtFormMsg').textContent = err.message; button.disabled = false; }
+      });
+      $('rtList').addEventListener('change', async e => {
+        const input = e.target.closest('[data-rate-sell]');
+        const r = input && rateData.rates.find(x => x.id === Number(input.dataset.rateSell));
+        if (!r) return;
+        // An emptied box, or the automatic price typed back, follows the profit % again.
+        const value = input.value === '' || Number(input.value) === withMargin(r.unit_price) ? '' : Math.round(Number(input.value));
+        try {
+          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'sell', code: r.code, component: r.component, value }) });
+          await loadRates();
+        } catch (err) { window.alert(err.message); input.value = sellPrice(r); }
       });
       $('rtList').addEventListener('click', async e => {
         const edit = e.target.closest('[data-rate-edit]');

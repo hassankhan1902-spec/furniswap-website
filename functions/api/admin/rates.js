@@ -1,7 +1,8 @@
 // Manufacturer rates (what FurniSwap pays), kept in Cloudflare D1 (binding
 // PRICES_DB). Rates live only in the database, never in the project files.
 //
-// GET  /api/admin/rates                      all entries (newest first) and the margin
+// GET  /api/admin/rates                      all entries (newest first), profit % and set selling prices
+// POST /api/admin/rates { action: 'sell', code, component, value }  own selling price ('' = back to profit %)
 // POST /api/admin/rates { action: 'add', rate }       a new entry; older ones stay as history
 // POST /api/admin/rates { action: 'delete', id }      removes one entry (typing mistakes)
 // POST /api/admin/rates { action: 'margin', value }   margin % added on top of the cost
@@ -18,11 +19,17 @@ const text = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
 export async function onRequestGet({ env }) {
   if (!env.PRICES_DB) return adminJson(503, NOT_CONNECTED);
-  const [{ results }, margin] = await Promise.all([
+  const [{ results }, { results: settings }] = await Promise.all([
     env.PRICES_DB.prepare(`SELECT * FROM rates ORDER BY quoted_on DESC, id DESC`).all(),
-    env.PRICES_DB.prepare(`SELECT value FROM rate_settings WHERE key = 'margin'`).first('value'),
+    env.PRICES_DB.prepare(`SELECT key, value FROM rate_settings`).all(),
   ]);
-  return adminJson(200, { ok: true, rates: results, margin: Number(margin) || 0 });
+  let margin = 0;
+  const selling = {}; // "code|part" → rupees
+  for (const s of settings) {
+    if (s.key === 'margin') margin = Number(s.value) || 0;
+    else if (s.key.startsWith('sell:')) selling[s.key.slice(5)] = Number(s.value);
+  }
+  return adminJson(200, { ok: true, rates: results, margin, selling });
 }
 
 export async function onRequestPost({ env, request, data }) {
@@ -38,6 +45,24 @@ export async function onRequestPost({ env, request, data }) {
     await db.prepare(
       `INSERT INTO rate_settings (key, value) VALUES ('margin', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     ).bind(String(value)).run();
+    return adminJson(200, { ok: true });
+  }
+
+  // One selling price per design part, whichever manufacturer makes it.
+  if (body.action === 'sell') {
+    const code = text(body.code, 20).toLowerCase();
+    const component = text(body.component, 60).toLowerCase();
+    if (!code || !component) return bad('Design code and part are needed.');
+    const key = `sell:${code}|${component}`;
+    if (body.value === '') {
+      await db.prepare(`DELETE FROM rate_settings WHERE key = ?1`).bind(key).run();
+      return adminJson(200, { ok: true });
+    }
+    const value = Math.round(Number(body.value));
+    if (!(value > 0 && value <= 100000000)) return bad('Enter the selling price in rupees.');
+    await db.prepare(
+      `INSERT INTO rate_settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(key, String(value)).run();
     return adminJson(200, { ok: true });
   }
 
