@@ -16,7 +16,7 @@ const date = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '');
 
 const ready = db => db.prepare(
   `CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, phone TEXT, name TEXT, stage TEXT, furniture TEXT,
-   quote_id TEXT, note TEXT, last_msg TEXT, follow_up TEXT, edited INTEGER NOT NULL DEFAULT 0)`,
+   quote_id TEXT, note TEXT, last_msg TEXT, follow_up TEXT, needs_reply INTEGER NOT NULL DEFAULT 0, reply TEXT, edited INTEGER NOT NULL DEFAULT 0)`,
 ).run();
 
 // A lead is keyed by its number; saved WhatsApp contacts that only show a name are keyed by the name.
@@ -26,11 +26,11 @@ function clean(l) {
   const id = phone || (name ? `name:${name.toLowerCase()}` : '');
   if (!id) return null;
   return [id, phone, name, STAGES.includes(l.stage) ? l.stage : 'new', text(l.furniture, 80), text(l.quoteId, 20),
-    text(l.note, 400), date(l.lastMsg), date(l.followUp)];
+    text(l.note, 400), date(l.lastMsg), date(l.followUp), l.needsReply ? 1 : 0, text(l.reply, 600)];
 }
 
-const INSERT = `INSERT INTO leads (id, phone, name, stage, furniture, quote_id, note, last_msg, follow_up, edited)
-  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, `;
+const INSERT = `INSERT INTO leads (id, phone, name, stage, furniture, quote_id, note, last_msg, follow_up, needs_reply, reply, edited)
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, `;
 
 export async function onRequestGet({ env }) {
   if (!env.PRICES_DB) return adminJson(503, NOT_CONNECTED);
@@ -57,7 +57,7 @@ export async function onRequestPost({ env, request }) {
     if (!row) return bad('Enter a WhatsApp number or a name.');
     await db.prepare(
       `${INSERT}1) ON CONFLICT(id) DO UPDATE SET name = excluded.name, stage = excluded.stage, furniture = excluded.furniture,
-       quote_id = excluded.quote_id, note = excluded.note, last_msg = excluded.last_msg, follow_up = excluded.follow_up, edited = 1`,
+       quote_id = excluded.quote_id, note = excluded.note, last_msg = excluded.last_msg, follow_up = excluded.follow_up, needs_reply = excluded.needs_reply, reply = excluded.reply, edited = 1`,
     ).bind(...row).run();
     return adminJson(200, { ok: true });
   }
@@ -67,8 +67,8 @@ export async function onRequestPost({ env, request }) {
     if (!rows.length) return bad('No leads to import.');
     const keep = col => `${col} = CASE WHEN leads.edited = 1 THEN leads.${col} ELSE excluded.${col} END`;
     const stmt = db.prepare(
-      `${INSERT}0) ON CONFLICT(id) DO UPDATE SET last_msg = MAX(leads.last_msg, excluded.last_msg),
-       ${['name', 'stage', 'furniture', 'quote_id', 'note', 'follow_up'].map(keep).join(', ')}`,
+      `${INSERT}0) ON CONFLICT(id) DO UPDATE SET last_msg = MAX(leads.last_msg, excluded.last_msg), needs_reply = excluded.needs_reply,
+       ${['name', 'stage', 'furniture', 'quote_id', 'note', 'follow_up', 'reply'].map(keep).join(', ')}`,
     );
     await db.batch(rows.map(r => stmt.bind(...r)));
     return adminJson(200, { ok: true, count: rows.length });

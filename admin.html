@@ -968,6 +968,7 @@
           ${f('lastMsg', 'Last message', l.id ? l.last_msg : today(), 'date')}
           ${f('followUp', 'Follow up on', l.follow_up, 'date')}
           ${f('note', 'Note', l.note)}
+          ${f('reply', 'Suggested reply', l.reply)}
         </div>
         <p style="margin:8px 0 0;display:flex;gap:8px;"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" data-act="cancel">Cancel</button></p>
       </form>`;
@@ -976,10 +977,10 @@
     function leadCard(l) {
       const box = 'border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff;';
       if (leadEdit === l.id) return `<div style="${box}" data-id="${esc(l.id)}">${leadForm(l)}</div>`;
-      const msg = LEAD_MSG[l.stage];
+      const msg = l.reply || LEAD_MSG[l.stage];
       const wa = l.phone ? `https://wa.me/${encodeURIComponent(l.phone)}` : '';
       return `<div style="${box}" data-id="${esc(l.id)}">
-        <b>${esc(l.name || '+' + l.phone)}</b>${l.name && l.phone ? ` <span class="hint">+${esc(l.phone)}</span>` : ''}
+        <b>${esc(l.name || '+' + l.phone)}</b>${l.needs_reply ? ' <span class="flag">Needs reply</span>' : ''}${l.name && l.phone ? ` <span class="hint">+${esc(l.phone)}</span>` : ''}
         <div class="hint">${esc(STAGES[l.stage] || l.stage)}${l.furniture ? ' · ' + esc(l.furniture) : ''}${l.quote_id ? ' · ' + esc(l.quote_id) : ''}${l.last_msg ? ' · last message ' + esc(l.last_msg) : ''}${l.follow_up ? ` · follow up ${esc(l.follow_up)}${due(l) ? ' (due)' : ''}` : ''}</div>
         ${l.note ? `<div>${esc(l.note)}</div>` : ''}
         <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;">
@@ -994,11 +995,11 @@
     function renderLeads() {
       if ($('dTitle').textContent !== 'Leads') return;
       const chip = (key, label, n) => `<button class="tab" type="button" data-filter="${key}" aria-pressed="${key === leadFilter}">${esc(label)}<span class="n">${n}</span></button>`;
-      const match = l => leadFilter === 'all' || (leadFilter === 'due' ? due(l) : l.stage === leadFilter);
+      const match = l => leadFilter === 'all' || (leadFilter === 'due' ? due(l) : leadFilter === 'reply' ? l.needs_reply : l.stage === leadFilter);
       const rows = leads.filter(match).sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
       $('dBody').innerHTML = `<div id="leadView">
-        <div class="tabs" style="flex-wrap:wrap;">${chip('all', 'All', leads.length)}${chip('due', 'Follow up today', leads.filter(due).length)}${STAGE_ORDER.map(k => chip(k, STAGES[k], leads.filter(l => l.stage === k).length)).join('')}</div>
-        ${leadEdit === 'add' ? leadForm({}) : '<p><button class="btn secondary" type="button" data-act="add">+ Add lead</button></p>'}
+        <div class="tabs" style="flex-wrap:wrap;">${chip('all', 'All', leads.length)}${chip('reply', 'Needs reply', leads.filter(l => l.needs_reply).length)}${chip('due', 'Follow up today', leads.filter(due).length)}${STAGE_ORDER.map(k => chip(k, STAGES[k], leads.filter(l => l.stage === k).length)).join('')}</div>
+        ${leadEdit === 'add' ? leadForm({}) : '<p><button class="btn secondary" type="button" data-act="add">+ Add lead</button> <label class="btn secondary">Import file<input type="file" accept=".json" id="leadFile" hidden></label></p>'}
         ${rows.map(leadCard).join('') || '<div class="empty">Nothing here.</div>'}
       </div>`;
       const view = $('leadView');
@@ -1017,6 +1018,15 @@
         }
         leadEdit = act.dataset.act === 'edit' ? id : act.dataset.act === 'add' ? 'add' : null;
         renderLeads();
+      });
+      view.addEventListener('change', async e => {
+        if (e.target.id !== 'leadFile' || !e.target.files[0]) return;
+        try {
+          const list = JSON.parse(await e.target.files[0].text());
+          const res = await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ action: 'import', leads: list }) });
+          window.alert(`${res.count} leads imported.`);
+        } catch (err) { window.alert(err.message); return; }
+        loadLeads();
       });
       view.addEventListener('submit', async e => {
         e.preventDefault();
