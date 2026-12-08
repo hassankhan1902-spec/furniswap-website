@@ -147,6 +147,11 @@
     .nq-bar > div { height: 100%; width: 0; background: var(--terracotta); transition: width 0.2s; }
     .nq-saved { text-align: center; padding: 28px 12px; }
     .nq-saved .tick { width: 64px; height: 64px; border-radius: 50%; background: #1F8B4C; color: #fff; font-size: 38px; line-height: 64px; margin: 0 auto 12px; }
+    .rt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .rt-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .rt-grid input, .rt-grid select { width: 100%; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; color: var(--ink); background: #fff; }
+    .rt-maker { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .rt-link { border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--terracotta); cursor: pointer; }
     @media (max-width: 600px) {
       dl.kv { grid-template-columns: 1fr; gap: 0 0; }
       dl.kv dd { margin-bottom: 8px; }
@@ -163,6 +168,7 @@
       <button class="btn new" id="newQuoteBtn" type="button">+ New quote</button>
       <button class="btn secondary" id="bulkApproveBtn" type="button" title="Approves every 'Ready to review' quote on this page at the middle of the AI range. Sending is still done per quote.">Approve all ready</button>
       <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
+      <button class="btn secondary" id="ratesBtn" type="button">Rates</button>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
       <button class="btn secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
@@ -730,6 +736,178 @@
     }
 
     $('libraryBtn').addEventListener('click', openLibrary);
+
+    // ------------------------------------------------------------ manufacturer rates
+    // What manufacturers charge us. Customer price = cost + margin %.
+    const RATE_OLD_DAYS = 90;
+    const RATE_CATEGORIES = ['Sofas', 'L-shaped sofas', 'Dining', 'Beds', 'Furniture'];
+    let rateData = { rates: [], margin: 0 };
+    const rateFilter = { q: '', category: '', maker: '' };
+    const lower = s => String(s || '').toLowerCase();
+    const withMargin = n => n * (1 + rateData.margin / 100);
+    const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
+
+    // Designs → manufacturers → parts. Rows arrive newest first, so the first
+    // row of a part is its current rate and the rest are history.
+    function rateDesigns() {
+      const designs = new Map();
+      for (const r of rateData.rates) {
+        if (!designs.has(r.code)) designs.set(r.code, { code: r.code, product: r.product, category: r.category, size: r.size, makers: new Map() });
+        const d = designs.get(r.code);
+        const mk = lower(r.manufacturer);
+        if (!d.makers.has(mk)) d.makers.set(mk, { name: r.manufacturer, parts: new Map() });
+        const parts = d.makers.get(mk).parts;
+        const pk = lower(r.component);
+        if (!parts.has(pk)) parts.set(pk, { now: r, history: [] });
+        else parts.get(pk).history.push(r);
+      }
+      return [...designs.values()].map(d => ({
+        ...d,
+        makers: [...d.makers.values()].map(m => {
+          const parts = [...m.parts.values()].sort((a, b) => b.now.qty - a.now.qty || b.now.unit_price - a.now.unit_price);
+          return { name: m.name, parts, total: parts.reduce((s, p) => s + p.now.unit_price * p.now.qty, 0) };
+        }).sort((a, b) => a.total - b.total),
+      })).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
+    }
+
+    function ratePart(p) {
+      const r = p.now;
+      const old = (Date.now() - Date.parse(r.quoted_on)) / 86400000 > RATE_OLD_DAYS;
+      const history = p.history.map(h => `<div class="hint">${esc(h.quoted_on)}: ${rs(h.unit_price)} <button type="button" class="rt-link" data-rate-delete="${esc(h.id)}">delete</button></div>`).join('');
+      return `<tr>
+        <td>${esc(r.component)}
+          ${r.confirmed ? '' : ' <span class="flag">Verify</span>'}${old ? ' <span class="flag">Older than 90 days</span>' : ''}
+          ${r.note ? `<div class="hint">${esc(r.note)}</div>` : ''}
+          <div class="hint">${esc(r.quoted_on)} · <button type="button" class="rt-link" data-rate-edit="${esc(r.id)}">update</button> · <button type="button" class="rt-link" data-rate-delete="${esc(r.id)}">delete</button></div>
+          ${history ? `<details><summary class="hint">Older rates (${esc(p.history.length)})</summary>${history}</details>` : ''}
+        </td>
+        <td class="num">${rs(r.unit_price)}</td>
+        <td class="num">${esc(r.qty)}</td>
+        <td class="num">${rs(r.unit_price * r.qty)}</td>
+      </tr>`;
+    }
+
+    function renderRateList() {
+      const q = lower(rateFilter.q).trim();
+      const list = rateDesigns().filter(d =>
+        (!rateFilter.category || d.category === rateFilter.category) &&
+        (!rateFilter.maker || d.makers.some(m => lower(m.name) === rateFilter.maker)) &&
+        (!q || lower(`${d.code} ${d.product}`).includes(q)));
+      $('rtList').innerHTML = list.length ? list.map(d => `
+        <div class="card">
+          <h3>${esc(d.code)} · ${esc(d.category)}</h3>
+          <b>${esc(d.product)}</b>${d.size ? ` <span class="hint">${esc(d.size)}</span>` : ''}
+          ${d.makers.map((m, i) => `
+            <div class="rt-maker">
+              <b>${esc(m.name)}${d.makers.length > 1 && i === 0 ? ' <span class="flag">Lowest total</span>' : ''}</b>
+              <span>Cost <b>${rs(m.total)}</b> · Customer <b>${rs(withMargin(m.total))}</b></span>
+            </div>
+            <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Rate</th><th class="num">Qty</th><th class="num">Cost</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`).join('')}
+        </div>`).join('') : `<p class="empty">${rateData.rates.length ? 'No design matches.' : 'No rates yet. Add the first one above.'}</p>`;
+    }
+
+    function renderRates() {
+      const makers = [...new Map(rateData.rates.map(r => [lower(r.manufacturer), r.manufacturer])).entries()];
+      const categories = [...new Set([...RATE_CATEGORIES, ...rateData.rates.map(r => r.category).filter(Boolean)])];
+      const codes = [...new Map(rateData.rates.map(r => [r.code, r.product])).entries()];
+      const opts = (pairs, selected) => pairs.map(([v, label]) => `<option value="${esc(v)}"${v === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
+      $('dBody').innerHTML = `
+        <div class="card">
+          <div class="rt-grid">
+            <label>Search<input type="search" id="rtSearch" placeholder="Name or code" value="${esc(rateFilter.q)}"></label>
+            <label>Category<select id="rtCategory">${opts([['', 'All'], ...categories.map(c => [c, c])], rateFilter.category)}</select></label>
+            <label>Manufacturer<select id="rtMaker">${opts([['', 'All'], ...makers], rateFilter.maker)}</select></label>
+            <label>Margin % on cost<input type="number" id="rtMargin" min="0" max="500" step="1" inputmode="decimal" value="${esc(rateData.margin)}"></label>
+          </div>
+          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 0;">Customer price = cost + margin. Changing the margin saves it.</p>
+        </div>
+        <details class="card" id="rtAdd">
+          <summary><b>Add or update a rate</b></summary>
+          <form id="rtForm" style="margin-top:10px;">
+            <div class="rt-grid">
+              <label>Manufacturer<input name="manufacturer" list="rtMakers" required maxlength="80"></label>
+              <label>Design code<input name="code" list="rtCodes" required maxlength="20" placeholder="e.g. s01"></label>
+              <label>Product<input name="product" required maxlength="120"></label>
+              <label>Category<select name="category">${opts(categories.map(c => [c, c]))}</select></label>
+              <label>Size<input name="size" maxlength="120"></label>
+              <label>Part<input name="component" required maxlength="60" placeholder="e.g. Chair, Bed, Sofa"></label>
+              <label>Rate each (Rs)<input name="unitPrice" type="number" min="1" required inputmode="numeric"></label>
+              <label>Quantity in set<input name="qty" type="number" min="0" max="100" step="1" required value="1"></label>
+              <label>Date given<input name="quotedOn" type="date" required value="${esc(today())}"></label>
+              <label>Note<input name="note" maxlength="300"></label>
+            </div>
+            <p><label><input type="checkbox" name="confirmed"> Confirmed with the manufacturer</label></p>
+            <button class="btn" type="submit">Save rate</button>
+            <span class="hint" id="rtFormMsg" role="status"></span>
+          </form>
+          <datalist id="rtMakers">${makers.map(([, name]) => `<option value="${esc(name)}"></option>`).join('')}</datalist>
+          <datalist id="rtCodes">${codes.map(([code, product]) => `<option value="${esc(code)}">${esc(product)}</option>`).join('')}</datalist>
+        </details>
+        <div id="rtList" style="display:grid;gap:14px;"></div>`;
+
+      const form = $('rtForm');
+      $('rtSearch').addEventListener('input', e => { rateFilter.q = e.target.value; renderRateList(); });
+      $('rtCategory').addEventListener('change', e => { rateFilter.category = e.target.value; renderRateList(); });
+      $('rtMaker').addEventListener('change', e => { rateFilter.maker = e.target.value; renderRateList(); });
+      $('rtMargin').addEventListener('change', async e => {
+        try {
+          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', value: e.target.value }) });
+          rateData.margin = Number(e.target.value);
+          $('rtMsg').textContent = 'Margin saved.';
+          renderRateList();
+        } catch (err) { $('rtMsg').textContent = err.message; }
+      });
+      // A known code fills in the design's details.
+      form.elements.code.addEventListener('change', () => {
+        const known = rateData.rates.find(r => r.code === lower(form.elements.code.value).trim());
+        if (known) ['product', 'category', 'size'].forEach(f => { form.elements[f].value = known[f]; });
+      });
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const rate = Object.fromEntries(new FormData(form));
+        rate.confirmed = form.elements.confirmed.checked;
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'add', rate }) });
+          await loadRates();
+        } catch (err) { $('rtFormMsg').textContent = err.message; button.disabled = false; }
+      });
+      $('rtList').addEventListener('click', async e => {
+        const edit = e.target.closest('[data-rate-edit]');
+        const del = e.target.closest('[data-rate-delete]');
+        const id = Number(edit ? edit.dataset.rateEdit : del ? del.dataset.rateDelete : 0);
+        const r = rateData.rates.find(x => x.id === id);
+        if (!r) return;
+        if (edit) {
+          const values = { manufacturer: r.manufacturer, code: r.code, product: r.product, category: r.category, size: r.size, component: r.component, unitPrice: r.unit_price, qty: r.qty, note: r.note, quotedOn: today() };
+          Object.entries(values).forEach(([k, v]) => { form.elements[k].value = v; });
+          form.elements.confirmed.checked = false;
+          $('rtAdd').open = true;
+          $('rtAdd').scrollIntoView({ block: 'start' });
+          form.elements.unitPrice.select();
+        } else if (window.confirm(`Delete this rate?\n\n${r.manufacturer} · ${r.product} · ${r.component}: ${rs(r.unit_price)} (${r.quoted_on})`)) {
+          try {
+            await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
+            await loadRates();
+          } catch (err) { window.alert(err.message); }
+        }
+      });
+      renderRateList();
+    }
+
+    async function loadRates() {
+      try { rateData = await api('/api/admin/rates'); } catch (err) { $('dBody').innerHTML = `<div class="notice err">${esc(err.message)}</div>`; return; }
+      if ($('dTitle').textContent === 'Rates') renderRates();
+    }
+
+    $('ratesBtn').addEventListener('click', () => {
+      current = null;
+      openDrawer();
+      $('dTitle').textContent = 'Rates';
+      $('dBody').innerHTML = '<p class="hint">Loading…</p>';
+      loadRates();
+    });
 
     // ------------------------------------------------------------ model comparison
     const shortModel = m => String(m).replace(/^@cf\//, '');
