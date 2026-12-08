@@ -791,9 +791,7 @@
           <div class="hint">${esc(r.quoted_on)} · <button type="button" class="rt-link" data-rate-edit="${esc(r.id)}">update</button> · <button type="button" class="rt-link" data-rate-delete="${esc(r.id)}">delete</button></div>
           ${history ? `<details><summary class="hint">Older rates (${esc(p.history.length)})</summary>${history}</details>` : ''}
         </td>
-        <td class="num">${rs(r.unit_price)}</td>
-        <td class="num">${esc(r.qty)}</td>
-        <td class="num">${rs(r.unit_price * r.qty)}</td>
+        <td class="num">${rs(r.unit_price)}${r.qty ? '' : '<div class="hint">not in total</div>'}</td>
       </tr>`;
     }
 
@@ -813,7 +811,7 @@
               <b>${esc(m.name)}${d.makers.length > 1 && i === 0 ? ' <span class="flag">Lowest total</span>' : ''}</b>
               <span>Cost <b>${rs(m.total)}</b> · Customer <b>${rs(withMargin(m.total))}</b></span>
             </div>
-            <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Rate</th><th class="num">Qty</th><th class="num">Cost</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`).join('')}
+            <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Rate</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`).join('')}
         </div>`).join('') : `<p class="empty">${rateData.rates.length ? 'No design matches.' : 'No rates yet. Add the first one above.'}</p>`;
     }
 
