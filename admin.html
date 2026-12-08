@@ -171,6 +171,7 @@
       <button class="btn secondary" id="bulkApproveBtn" type="button" title="Approves every 'Ready to review' quote on this page at the middle of the AI range. Sending is still done per quote.">Approve all ready</button>
       <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
       <button class="btn secondary" id="ratesBtn" type="button">Rates</button>
+      <button class="btn secondary" id="leadsBtn" type="button">Leads</button>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
       <button class="btn secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
@@ -934,6 +935,110 @@
       $('dTitle').textContent = 'Rates';
       $('dBody').innerHTML = '<p class="hint">Loading…</p>';
       loadRates();
+    });
+
+    // ------------------------------------------------------------ leads
+    const STAGES = {
+      new: 'New (clicked the ad)', asked: 'Asked for photos', needs_value: 'Photos in, needs value',
+      value_sent: 'Value sent', interested: 'Interested', won: 'Won', lost: 'Lost / repair only',
+    };
+    const LEAD_MSG = {
+      new: 'Assalam o Alaikum! 😊\nPurana furniture dein, us ki value naye furniture ki price se kam ho jayegi. Pickup aur delivery free.\n\nBas 2-3 pictures yahan bhej dein, ya furniswap.pk par upload karein automatic assessment ke liye.',
+      asked: 'Assalam o Alaikum! Furniture change karne ka plan hai abhi? Bas pictures bhej dein, hum value bata dete hain 😊',
+      value_sent: 'Assalam o Alaikum! Aap ko furniture ki value bhej di thi. Naye design dekhna chahenge? 😊',
+      interested: 'Assalam o Alaikum! Aap ko kaunsa design pasand aaya? Batayein to aage ki detail bhej dete hain 😊',
+    };
+    // Follow-up order: the ones closest to buying first.
+    const STAGE_ORDER = ['needs_value', 'interested', 'value_sent', 'asked', 'new', 'won', 'lost'];
+    let leads = [];
+    let leadFilter = 'all';
+    let leadEdit = null;   // id being edited, or 'add'
+    const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const due = l => l.follow_up && l.follow_up <= today() && !['won', 'lost'].includes(l.stage);
+
+    function leadForm(l) {
+      const f = (name, label, value, type) => `<label>${label}<input name="${name}" type="${type || 'text'}" value="${esc(value || '')}"></label>`;
+      return `<form>
+        <div class="rt-grid">
+          ${l.id ? `<input type="hidden" name="phone" value="${esc(l.phone)}">` : f('phone', 'WhatsApp number', '')}
+          ${f('name', 'Name', l.name)}
+          <label>Stage<select name="stage">${Object.entries(STAGES).map(([k, v]) => `<option value="${k}"${k === (l.stage || 'new') ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+          ${f('furniture', 'Furniture', l.furniture)}
+          ${f('quoteId', 'Quote ID', l.quote_id)}
+          ${f('lastMsg', 'Last message', l.id ? l.last_msg : today(), 'date')}
+          ${f('followUp', 'Follow up on', l.follow_up, 'date')}
+          ${f('note', 'Note', l.note)}
+        </div>
+        <p style="margin:8px 0 0;display:flex;gap:8px;"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" data-act="cancel">Cancel</button></p>
+      </form>`;
+    }
+
+    function leadCard(l) {
+      const box = 'border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff;';
+      if (leadEdit === l.id) return `<div style="${box}" data-id="${esc(l.id)}">${leadForm(l)}</div>`;
+      const msg = LEAD_MSG[l.stage];
+      const wa = l.phone ? `https://wa.me/${encodeURIComponent(l.phone)}` : '';
+      return `<div style="${box}" data-id="${esc(l.id)}">
+        <b>${esc(l.name || '+' + l.phone)}</b>${l.name && l.phone ? ` <span class="hint">+${esc(l.phone)}</span>` : ''}
+        <div class="hint">${esc(STAGES[l.stage] || l.stage)}${l.furniture ? ' · ' + esc(l.furniture) : ''}${l.quote_id ? ' · ' + esc(l.quote_id) : ''}${l.last_msg ? ' · last message ' + esc(l.last_msg) : ''}${l.follow_up ? ` · follow up ${esc(l.follow_up)}${due(l) ? ' (due)' : ''}` : ''}</div>
+        ${l.note ? `<div>${esc(l.note)}</div>` : ''}
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;">
+          ${wa && msg ? `<a class="rt-link" target="_blank" rel="noopener" href="${esc(wa + '?text=' + encodeURIComponent(msg))}">Write message</a>` : ''}
+          ${wa ? `<a class="rt-link" target="_blank" rel="noopener" href="${esc(wa)}">Open chat</a>` : '<span class="hint">Search this name in WhatsApp</span>'}
+          <button class="rt-link" type="button" data-act="edit">Edit</button>
+          <button class="rt-link" type="button" data-act="delete">Delete</button>
+        </div>
+      </div>`;
+    }
+
+    function renderLeads() {
+      if ($('dTitle').textContent !== 'Leads') return;
+      const chip = (key, label, n) => `<button class="tab" type="button" data-filter="${key}" aria-pressed="${key === leadFilter}">${esc(label)}<span class="n">${n}</span></button>`;
+      const match = l => leadFilter === 'all' || (leadFilter === 'due' ? due(l) : l.stage === leadFilter);
+      const rows = leads.filter(match).sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
+      $('dBody').innerHTML = `<div id="leadView">
+        <div class="tabs" style="flex-wrap:wrap;">${chip('all', 'All', leads.length)}${chip('due', 'Follow up today', leads.filter(due).length)}${STAGE_ORDER.map(k => chip(k, STAGES[k], leads.filter(l => l.stage === k).length)).join('')}</div>
+        ${leadEdit === 'add' ? leadForm({}) : '<p><button class="btn secondary" type="button" data-act="add">+ Add lead</button></p>'}
+        ${rows.map(leadCard).join('') || '<div class="empty">Nothing here.</div>'}
+      </div>`;
+      const view = $('leadView');
+      view.addEventListener('click', async e => {
+        const filter = e.target.closest('[data-filter]');
+        if (filter) { leadFilter = filter.dataset.filter; renderLeads(); return; }
+        const act = e.target.closest('[data-act]');
+        if (!act) return;
+        const holder = act.closest('[data-id]');
+        const id = holder && holder.dataset.id;
+        if (act.dataset.act === 'delete') {
+          if (!window.confirm('Delete this lead?')) return;
+          try { await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) }); } catch (err) { window.alert(err.message); return; }
+          loadLeads();
+          return;
+        }
+        leadEdit = act.dataset.act === 'edit' ? id : act.dataset.act === 'add' ? 'add' : null;
+        renderLeads();
+      });
+      view.addEventListener('submit', async e => {
+        e.preventDefault();
+        const lead = Object.fromEntries(new FormData(e.target));
+        try { await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ action: 'upsert', lead }) }); } catch (err) { window.alert(err.message); return; }
+        leadEdit = null;
+        loadLeads();
+      });
+    }
+
+    async function loadLeads() {
+      try { leads = (await api('/api/admin/leads')).leads; } catch (err) { $('dBody').innerHTML = `<div class="notice err">${esc(err.message)}</div>`; return; }
+      renderLeads();
+    }
+
+    $('leadsBtn').addEventListener('click', () => {
+      current = null;
+      leadEdit = null;
+      openDrawer();
+      $('dTitle').textContent = 'Leads';
+      $('dBody').innerHTML = '<p class="hint">Loading…</p>';
+      loadLeads();
     });
 
     // ------------------------------------------------------------ model comparison
