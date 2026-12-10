@@ -7371,6 +7371,15 @@
       });
     });
 
+    // Selling prices (Rs.) for designs whose maker rate is confirmed. A design not listed here shows 'Price on request'.
+    const CATALOGUE_PRICES = {
+      S01: 65000, S02: 130000, S03: 91000, S04: 117000, S05: 130000, S06: 156000,
+      B01: 156000, B02: 156000, B03: 195000, B04: 156000, B05: 156000, B06: 156000, B07: 156000, B08: 156000, B09: 195000, B10: 156000,
+      D01: 260000, D02: 260000, D03: 325000, D04: 130000,
+      F01: 104000, F02: 65000, F03: 52000, F04: 78000
+    };
+    CATALOGUE_ITEMS.forEach(it => { const p = CATALOGUE_PRICES[it.code]; if (p) { it.priceMin = p; it.priceMax = p; } });
+
     // Fabric colour choices. A design appears here once its colour photos exist in catalogue/img/colours/.
     // The value is the colour the main photo already shows; the other colours load <photoKey>-<colour>.jpg.
     const CATALOGUE_COLOURS = {
@@ -7595,12 +7604,12 @@
             ? `السلام علیکم فرنی سواپ! میں اپنا پرانا فرنیچر دے کر ${item.name} لینا چاہتا ہوں۔ براہ کرم قیمت اور دستیابی بتائیں۔`
             : `Hi FurniSwap! I want to swap my old furniture for the ${item.name}. Please tell me price and availability!`);
 
-        const priceLabel = hasPrice ? (isUr ? 'تخمینی قیمت' : 'Estimated Price') : (isUr ? 'قیمت' : 'Price');
+        const priceLabel = isUr ? 'قیمت' : 'Price';
         const priceVal = !hasPrice
           ? (isUr ? 'قیمت درخواست پر' : 'Price on request')
           : isUr
-            ? `${(item.priceMin/1000).toFixed(0)} ہزار تا ${(item.priceMax/1000).toFixed(0)} ہزار روپے`
-            : `Rs. ${(item.priceMin/1000).toFixed(0)}K &ndash; ${(item.priceMax/1000).toFixed(0)}K`;
+            ? `${item.priceMin.toLocaleString('en-PK')} روپے سے`
+            : `From Rs. ${item.priceMin.toLocaleString('en-PK')}`;
 
         const swapBtnText = isUr ? 'اس کے ساتھ تبدیل کریں &larr;' : 'Swap for this &rarr;';
 
