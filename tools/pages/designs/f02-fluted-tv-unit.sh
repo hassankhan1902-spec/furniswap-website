@@ -2,7 +2,7 @@
 SLUG="designs/f02-fluted-tv-unit"
 KIND="design"
 TITLE="Fluted TV Unit (F02) | Custom Furniture in Islamabad | FurniSwap"
-DESC="Fluted TV Unit by FurniSwap: Low media console with fluted doors, open shelves and a travertine top. Made to order in solid wood for Islamabad and Rawalpindi homes. Price on request, with credit for your old furniture."
+DESC="Fluted TV Unit by FurniSwap: Low media console with fluted doors, open shelves and a travertine top. Made to order in solid wood for Islamabad and Rawalpindi homes. From Rs. 65,000, with credit for your old furniture."
 H1="Fluted TV Unit"
 CRUMB="Fluted TV Unit"
 PARENT_NAME="Designs"
@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> F02</li>
   <li><strong>Collection:</strong> Furniture</li>
-  <li><strong>Price:</strong> on request, depending on size, wood and fabric</li>
+  <li><strong>Price:</strong> from Rs. 65,000. The final price depends on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Fluted TV Unit (F02) cost?|Every FurniSwap piece is made to order, so the price depends on the size, wood and fabric you choose. Send the design code F02 on WhatsApp to 0318 1955181 for a quote, and the value of your old furniture is deducted from it."
+  "How much does the Fluted TV Unit (F02) cost?|The Fluted TV Unit (F02) starts from Rs. 65,000. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code F02 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old furniture for the Fluted TV Unit?|Yes. Send photos of your old furniture and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )

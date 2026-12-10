@@ -2,7 +2,7 @@
 SLUG="designs/b05-wingback-bed"
 KIND="design"
 TITLE="Wingback Bed (B05) | Custom Bed in Islamabad | FurniSwap"
-DESC="Wingback Bed by FurniSwap: Curved wings that frame the pillows. Made to order in solid wood for Islamabad and Rawalpindi homes. Price on request, with credit for your old furniture."
+DESC="Wingback Bed by FurniSwap: Curved wings that frame the pillows. Made to order in solid wood for Islamabad and Rawalpindi homes. From Rs. 156,000, with credit for your old furniture."
 H1="Wingback Bed"
 CRUMB="Wingback Bed"
 PARENT_NAME="Designs"
@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> B05</li>
   <li><strong>Collection:</strong> Bed</li>
-  <li><strong>Price:</strong> on request, depending on size, wood and fabric</li>
+  <li><strong>Price:</strong> from Rs. 156,000. The final price depends on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Wingback Bed (B05) cost?|Every FurniSwap piece is made to order, so the price depends on the size, wood and fabric you choose. Send the design code B05 on WhatsApp to 0318 1955181 for a quote, and the value of your old furniture is deducted from it."
+  "How much does the Wingback Bed (B05) cost?|The Wingback Bed (B05) starts from Rs. 156,000. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code B05 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old bed for the Wingback Bed?|Yes. Send photos of your old bed and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )

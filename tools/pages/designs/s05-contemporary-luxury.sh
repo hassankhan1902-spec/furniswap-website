@@ -2,7 +2,7 @@
 SLUG="designs/s05-contemporary-luxury"
 KIND="design"
 TITLE="Contemporary Luxury (S05) | Custom Sofa in Islamabad | FurniSwap"
-DESC="Contemporary Luxury by FurniSwap: Soft upholstery framed by rich walnut arms. Made to order in solid wood for Islamabad and Rawalpindi homes. Price on request, with credit for your old furniture."
+DESC="Contemporary Luxury by FurniSwap: Soft upholstery framed by rich walnut arms. Made to order in solid wood for Islamabad and Rawalpindi homes. From Rs. 130,000, with credit for your old furniture."
 H1="Contemporary Luxury"
 CRUMB="Contemporary Luxury"
 PARENT_NAME="Designs"
@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> S05</li>
   <li><strong>Collection:</strong> Modern Sofa</li>
-  <li><strong>Price:</strong> on request, depending on size, wood and fabric</li>
+  <li><strong>Price:</strong> from Rs. 130,000, about Rs. 43,300 per seat. The final price depends on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Contemporary Luxury (S05) cost?|Every FurniSwap piece is made to order, so the price depends on the size, wood and fabric you choose. Send the design code S05 on WhatsApp to 0318 1955181 for a quote, and the value of your old furniture is deducted from it."
+  "How much does the Contemporary Luxury (S05) cost?|The Contemporary Luxury (S05) starts from Rs. 130,000. That works out at about Rs. 43,300 per seat. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code S05 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old sofa for the Contemporary Luxury?|Yes. Send photos of your old sofa and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )

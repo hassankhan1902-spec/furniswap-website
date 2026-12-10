@@ -199,7 +199,7 @@ for f in tools/pages/*.sh tools/pages/designs/*.sh; do build "$f"; done
 
 %s%s' "${LLMS[hub]}" "${LLMS[guide]}"
   printf '
-## Designs (made to order, price on request)
+## Designs (made to order, prices on the design pages)
 
 %s' "${LLMS[design]}"
   printf '

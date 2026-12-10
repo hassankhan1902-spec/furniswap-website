@@ -2,7 +2,7 @@
 SLUG="designs/b08-low-profile-modern-bed"
 KIND="design"
 TITLE="Low-Profile Modern Bed (B08) | Custom Bed in Islamabad | FurniSwap"
-DESC="Low-Profile Modern Bed by FurniSwap: A low upholstered base with a clean, modern line. Made to order in solid wood for Islamabad and Rawalpindi homes. Price on request, with credit for your old furniture."
+DESC="Low-Profile Modern Bed by FurniSwap: A low upholstered base with a clean, modern line. Made to order in solid wood for Islamabad and Rawalpindi homes. From Rs. 156,000, with credit for your old furniture."
 H1="Low-Profile Modern Bed"
 CRUMB="Low-Profile Modern Bed"
 PARENT_NAME="Designs"
@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> B08</li>
   <li><strong>Collection:</strong> Bed</li>
-  <li><strong>Price:</strong> on request, depending on size, wood and fabric</li>
+  <li><strong>Price:</strong> from Rs. 156,000. The final price depends on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Low-Profile Modern Bed (B08) cost?|Every FurniSwap piece is made to order, so the price depends on the size, wood and fabric you choose. Send the design code B08 on WhatsApp to 0318 1955181 for a quote, and the value of your old furniture is deducted from it."
+  "How much does the Low-Profile Modern Bed (B08) cost?|The Low-Profile Modern Bed (B08) starts from Rs. 156,000. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code B08 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old bed for the Low-Profile Modern Bed?|Yes. Send photos of your old bed and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )

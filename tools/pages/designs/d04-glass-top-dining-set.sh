@@ -2,7 +2,7 @@
 SLUG="designs/d04-glass-top-dining-set"
 KIND="design"
 TITLE="Glass Top Dining Set (D04) | Dining Set in Islamabad | FurniSwap"
-DESC="Glass Top Dining Set by FurniSwap: Glass top over a sculptural crossed-wood base. Made to order in solid wood for Islamabad and Rawalpindi homes. Price on request, with credit for your old furniture."
+DESC="Glass Top Dining Set by FurniSwap: Glass top over a sculptural crossed-wood base. Made to order in solid wood for Islamabad and Rawalpindi homes. From Rs. 130,000, with credit for your old furniture."
 H1="Glass Top Dining Set"
 CRUMB="Glass Top Dining Set"
 PARENT_NAME="Designs"
@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> D04</li>
   <li><strong>Collection:</strong> Dining Set</li>
-  <li><strong>Price:</strong> on request, depending on size, wood and fabric</li>
+  <li><strong>Price:</strong> from Rs. 130,000. The final price depends on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Glass Top Dining Set (D04) cost?|Every FurniSwap piece is made to order, so the price depends on the size, wood and fabric you choose. Send the design code D04 on WhatsApp to 0318 1955181 for a quote, and the value of your old furniture is deducted from it."
+  "How much does the Glass Top Dining Set (D04) cost?|The Glass Top Dining Set (D04) starts from Rs. 130,000. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code D04 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old dining set for the Glass Top Dining Set?|Yes. Send photos of your old dining set and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )
