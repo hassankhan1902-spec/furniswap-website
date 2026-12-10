@@ -7378,7 +7378,14 @@
       D01: 260000, D02: 260000, D03: 325000, D04: 130000,
       F01: 104000, F02: 65000, F03: 52000, F04: 78000
     };
-    CATALOGUE_ITEMS.forEach(it => { const p = CATALOGUE_PRICES[it.code]; if (p) { it.priceMin = p; it.priceMax = p; } });
+    // Seats per sofa, so the card can show the rate per seat (price divided by seats, to the nearest Rs. 100).
+    const CATALOGUE_SEATS = { S01: 3, S02: 4, S03: 3, S04: 4, S05: 3, S06: 3 };
+    CATALOGUE_ITEMS.forEach(it => {
+      const p = CATALOGUE_PRICES[it.code];
+      if (p) { it.priceMin = p; it.priceMax = p; }
+      const seats = CATALOGUE_SEATS[it.code];
+      if (p && seats) { it.seats = seats; it.perSeat = Math.round(p / seats / 100) * 100; }
+    });
 
     // Fabric colour choices. A design appears here once its colour photos exist in catalogue/img/colours/.
     // The value is the colour the main photo already shows; the other colours load <photoKey>-<colour>.jpg.
@@ -7634,6 +7641,7 @@
                 <div>
                   <div style="font-size:10px; color:var(--slate-400); text-transform:uppercase; letter-spacing:0.5px;">${priceLabel}</div>
                   <div class="cat-price-val">${priceVal}</div>
+                  ${item.perSeat ? `<div style="font-size:12px; color:var(--slate-400); margin-top:2px;">${isUr ? `تقریباً ${item.perSeat.toLocaleString('en-PK')} روپے فی سیٹ &middot; ${item.seats} سیٹر` : `About Rs. ${item.perSeat.toLocaleString('en-PK')} per seat &middot; ${item.seats}-seater`}</div>` : ''}
                 </div>
                 <div style="display:flex; gap:6px; margin-top:10px; width:100%;">
                   <button type="button" class="btn-primary" onclick="openCustomizerModal(${item.id})" style="flex:1; padding:7px 10px; font-size:11.5px; border-radius:4px; justify-content:center;">
