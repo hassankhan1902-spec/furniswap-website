@@ -3930,7 +3930,7 @@
     .pq-badge.ok { background: rgba(70, 110, 80, 0.85); }
     .pq-badge.warn { background: rgba(196, 92, 42, 0.92); }
     .pq-add-item[disabled] { opacity: 0.5; cursor: not-allowed; }
-    .pq-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .pq-honeypot { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; clip-path: inset(50%); pointer-events: none; }
     .pq-turnstile { margin: 4px 0 18px; min-height: 0; }
     .pq-submit { width: 100%; justify-content: center; }
     .pq-submit[disabled] { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -6102,7 +6102,7 @@
           <div class="footer-col-title" data-i18n="footer_quick_links">Quick Links</div>
           <ul class="footer-nav-list">
             <li><a href="#how" data-i18n="nav_how">How It Works</a></li>
-            <li><a href="#valuation" data-i18n="nav_valuation">Upload &amp; Value</a></li>
+            <li><a href="#photo-quote" data-i18n="nav_valuation">Upload &amp; Value</a></li>
             <li><a href="#catalogue" data-i18n="nav_catalogue">Furniture Collection</a></li>
             <li><a href="furniswap-catalogue" data-i18n="footer_designs">All 46 Designs</a></li>
             <li><a href="sofa-exchange" data-i18n="footer_sofa_x">Sofa Exchange</a> &middot; <a href="bed-exchange" data-i18n="footer_bed_x">Beds</a> &middot; <a href="dining-table-exchange" data-i18n="footer_dining_x">Dining</a></li>
