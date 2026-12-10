@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> S03</li>
   <li><strong>Collection:</strong> Modern Sofa</li>
-  <li><strong>Price:</strong> from Rs. 91,000, about Rs. 30,300 per seat. The final price depends on size, wood and fabric</li>
+  <li><strong>Price:</strong> from Rs. 91,000. The final price depends on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Minimalist Sofa (S03) cost?|The Minimalist Sofa (S03) starts from Rs. 91,000. That works out at about Rs. 30,300 per seat. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code S03 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
+  "How much does the Minimalist Sofa (S03) cost?|The Minimalist Sofa (S03) starts from Rs. 91,000. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code S03 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old sofa for the Minimalist Sofa?|Yes. Send photos of your old sofa and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )

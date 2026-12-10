@@ -7378,12 +7378,10 @@
       D01: 260000, D02: 260000, D03: 325000, D04: 130000,
       F01: 104000, F02: 65000, F03: 52000, F04: 78000
     };
-    // Rate per seat (Rs.) shown under the price on sofa cards.
-    const CATALOGUE_PER_SEAT = { S01: 21700, S02: 32500, S03: 30300, S04: 29300, S05: 43300, S06: 52000 };
+
     CATALOGUE_ITEMS.forEach(it => {
       const p = CATALOGUE_PRICES[it.code];
       if (p) { it.priceMin = p; it.priceMax = p; }
-      if (p && CATALOGUE_PER_SEAT[it.code]) it.perSeat = CATALOGUE_PER_SEAT[it.code];
     });
 
     // Fabric colour choices. A design appears here once its colour photos exist in catalogue/img/colours/.
@@ -7640,7 +7638,6 @@
                 <div>
                   <div style="font-size:10px; color:var(--slate-400); text-transform:uppercase; letter-spacing:0.5px;">${priceLabel}</div>
                   <div class="cat-price-val">${priceVal}</div>
-                  ${item.perSeat ? `<div style="font-size:12px; color:var(--slate-400); margin-top:2px;">${isUr ? `تقریباً ${item.perSeat.toLocaleString('en-PK')} روپے فی سیٹ` : `About Rs. ${item.perSeat.toLocaleString('en-PK')} per seat`}</div>` : ''}
                 </div>
                 <div style="display:flex; gap:6px; margin-top:10px; width:100%;">
                   <button type="button" class="btn-primary" onclick="openCustomizerModal(${item.id})" style="flex:1; padding:7px 10px; font-size:11.5px; border-radius:4px; justify-content:center;">
