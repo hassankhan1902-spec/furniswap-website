@@ -169,6 +169,7 @@
       <span class="who" id="who"></span>
       <button class="btn new" id="newQuoteBtn" type="button">+ New quote</button>
       <button class="btn secondary" id="bulkApproveBtn" type="button" title="Approves every 'Ready to review' quote on this page at the middle of the AI range. Sending is still done per quote.">Approve all ready</button>
+      <a class="btn secondary" href="/customers" style="text-decoration:none;">Customers</a>
       <button class="btn secondary" id="libraryBtn" type="button">Price library</button>
       <button class="btn secondary" id="ratesBtn" type="button">Rates</button>
       <button class="btn secondary" id="leadsBtn" type="button">Leads</button>
@@ -1372,6 +1373,9 @@
     });
 
     load();
+    // /admin#q=<folderId> (from the Customers page) opens that quote.
+    const linked = /^#q=([A-Za-z0-9_-]{10,})$/.exec(location.hash);
+    if (linked) { history.replaceState(null, '', location.pathname); openDetail(linked[1]); }
   })();
   </script>
 </body>

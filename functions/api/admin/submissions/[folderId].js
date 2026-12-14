@@ -9,6 +9,7 @@ import {
 import { priceSubmission, recalcItem, submissionItems, summarizeQuote, upgradeQuote } from '../../../_lib/pricing.js';
 import { SHOT_LABELS, shotsForType } from '../../../_lib/photocheck.js';
 import { cleanListings } from '../../../_lib/market.js';
+import { quoteUpdated } from '../../../_lib/crm.js';
 import { BENCHMARKS, CONDITION_RATES, AGE_FACTORS, MATERIAL_FACTORS, OLX_PHRASES } from '../../../_lib/valuation.js';
 
 async function loadFolder(env, folderId) {
@@ -152,6 +153,7 @@ export async function onRequestPost({ request, env, params, data }) {
     review.history.push({ action: 'approve', finalCredit, ...stamp });
     await writeJsonFile(token, folder.id, 'review.json', review);
     await setAppProperties(token, folder.id, { status: 'approved', finalCredit: String(finalCredit) });
+    await quoteUpdated(env, folder.id, { status: 'approved', credit: finalCredit, by: stamp.by });
     return adminJson(200, { ok: true, review });
   }
 
@@ -161,6 +163,7 @@ export async function onRequestPost({ request, env, params, data }) {
     review.history.push({ action: 'sent', ...stamp });
     await writeJsonFile(token, folder.id, 'review.json', review);
     await setAppProperties(token, folder.id, { status: 'sent' });
+    await quoteUpdated(env, folder.id, { status: 'sent', by: stamp.by });
     return adminJson(200, { ok: true, review });
   }
 
@@ -169,6 +172,7 @@ export async function onRequestPost({ request, env, params, data }) {
     await writeJsonFile(token, folder.id, 'review.json', review);
     const props = folder.appProperties || {};
     await setAppProperties(token, folder.id, { status: props.minCredit ? 'priced' : 'new' });
+    await quoteUpdated(env, folder.id, { status: 'reopened', by: stamp.by });
     return adminJson(200, { ok: true, review });
   }
 

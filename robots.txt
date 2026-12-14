@@ -17,6 +17,8 @@ User-agent: DuckAssistBot
 Allow: /
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /customers
+Disallow: /customers.html
 Disallow: /api/
 Disallow: /extension/
 Disallow: /docs/

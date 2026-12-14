@@ -6,7 +6,9 @@ import { hasGoogleCredentials } from '../../_lib/drive.js';
 export async function onRequest(context) {
   const auth = await verifyAdminSession(context.request, context.env);
   if (!auth.ok) return adminJson(auth.status, { ok: false, error: auth.error, code: auth.code });
-  if (!hasGoogleCredentials(context.env)) return adminJson(503, { ok: false, error: 'Google Drive is not configured.' });
+  // Customer records (/api/admin/crm/*) live in D1 only and work without Drive.
+  const isCrm = new URL(context.request.url).pathname.startsWith('/api/admin/crm/');
+  if (!isCrm && !hasGoogleCredentials(context.env)) return adminJson(503, { ok: false, error: 'Google Drive is not configured.' });
   // Shared password: actions are recorded as "team" rather than a person.
   context.data.adminEmail = 'team';
   try {

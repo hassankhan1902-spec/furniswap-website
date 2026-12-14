@@ -11,6 +11,7 @@ import {
 import { aiEnabled, priceSubmission } from './pricing.js';
 import { BENCHMARKS } from './valuation.js';
 import { sendUploadNotification } from './notify.js';
+import { linkSubmission } from './crm.js';
 
 // Each photo saved to Drive is one outside request, and the free plan allows
 // 50 per request, so the total stays at 30 photos.
@@ -160,6 +161,9 @@ export async function saveSubmission(env, { name, phone, lang = 'en', items, pho
     'application/json',
     new TextEncoder().encode(JSON.stringify(submission, null, 2)),
   );
+
+  // Create or update the customer record (CRM); never fails the save.
+  await linkSubmission(env, { name, phone, source: submission.source, quoteId: id, folderId: folder.id, createdBy });
 
   // Email the owner in the background; never blocks or fails the save.
   if (typeof waitUntil === 'function') {
