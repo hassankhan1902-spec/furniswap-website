@@ -749,14 +749,19 @@
     // price was typed for that part.
     const RATE_OLD_DAYS = 90;
     const RATE_CATEGORIES = ['Sofas', 'L-shaped sofas', 'Dining', 'Beds', 'Furniture'];
-    let rateData = { rates: [], margin: 0, margins: {}, selling: {} };
+    let rateData = { rates: [], margin: 0, margins: {}, categoryMargins: {}, makerCategory: {}, selling: {} };
     const rateFilter = { q: '', category: '', maker: '' }; // maker '' = the manufacturer menu
     const lower = s => String(s || '').toLowerCase();
-    // A maker's own profit % wins over the overall one.
-    const makerMargin = maker => (rateData.margins || {})[maker] != null ? rateData.margins[maker] : rateData.margin;
-    const withMargin = (n, maker) => Math.round(n * (1 + makerMargin(maker) / 100));
+    // Profit % for one maker's rate in one category. The most specific setting
+    // wins: that maker in that category, then that maker, then that category
+    // (all makers), then the overall %.
+    const marginFor = (maker, category) => {
+      const k = `${maker}|${category}`, mc = rateData.makerCategory || {}, m = rateData.margins || {}, c = rateData.categoryMargins || {};
+      return mc[k] != null ? mc[k] : m[maker] != null ? m[maker] : c[category] != null ? c[category] : rateData.margin;
+    };
+    const withMargin = (n, r) => Math.round(n * (1 + marginFor(r.manufacturer, r.category) / 100));
     const sellKey = r => `${r.code}|${lower(r.component)}`;
-    const sellPrice = r => (rateData.selling || {})[sellKey(r)] || withMargin(r.unit_price, r.manufacturer);
+    const sellPrice = r => (rateData.selling || {})[sellKey(r)] || withMargin(r.unit_price, r);
     const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
     // Designs → manufacturers → parts. Rows arrive newest first, so the first
@@ -805,7 +810,7 @@
         </td>
         <td class="num">${rs(r.unit_price)}${r.qty ? '' : '<div class="hint">not in total</div>'}</td>
         <td class="num"><input type="number" class="rt-sell" min="1" step="1" inputmode="numeric" aria-label="Selling price" data-rate-sell="${esc(r.id)}" value="${esc(sellPrice(r))}">
-          <div class="hint">${(rateData.selling || {})[sellKey(r)] ? 'your price' : `+${esc(makerMargin(r.manufacturer))}%`}</div></td>
+          <div class="hint">${(rateData.selling || {})[sellKey(r)] ? 'your price' : `+${esc(marginFor(r.manufacturer, r.category))}%`}</div></td>
       </tr>`;
     }
 
@@ -862,8 +867,13 @@
             <label>Search<input type="search" id="rtSearch" placeholder="Name or code" value="${esc(rateFilter.q)}"></label>
             <label>Category<select id="rtCategory">${opts([['', 'All'], ...openCategories.map(c => [c, c])], rateFilter.category)}</select></label>
           </div>
-          <p class="hint" style="margin:8px 0 0;">Selling price = cost + ${esc(makerMargin(openMaker))}%. Type over any selling price to set your own; clear it to go back.</p>
-        </div>` : `
+          <p class="hint" style="margin:8px 0 0;">Type over any selling price to set your own; clear it to go back.</p>
+        </div>
+        <details class="card" id="rtMakerProfit">
+          <summary><b>Profit % for ${esc(openMaker)} by category</b></summary>
+          <p class="hint" style="margin:6px 0 8px;" id="rtMsg" role="status">Blank = ${esc(openMaker)}'s own % (or the category or overall %).</p>
+          <div class="rt-grid">${openCategories.map(c => `<label>${esc(c)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-margin data-maker="${esc(openMaker)}" data-category="${esc(c)}" placeholder="${esc(((rateData.margins || {})[openMaker] != null ? rateData.margins[openMaker] : (rateData.categoryMargins || {})[c] != null ? rateData.categoryMargins[c] : rateData.margin))}" value="${(rateData.makerCategory || {})[openMaker + '|' + c] != null ? esc(rateData.makerCategory[openMaker + '|' + c]) : ''}"></label>`).join('')}</div>
+        </details>` : `
         <div class="card">
           <h3>Manufacturers</h3>
           <div class="rt-menu">${makers.map(([key, name]) => [key, name, designsOf(key)]).sort((a, b) => /estimate/i.test(a[1]) - /estimate/i.test(b[1]) || a[1].localeCompare(b[1])).map(([key, name, n]) => `
@@ -871,11 +881,17 @@
         </div>
         <details class="card" id="rtProfit">
           <summary><b>Profit %</b></summary>
-          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 8px;">Selling price = cost + profit %. A blank manufacturer uses the overall %.</p>
+          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 8px;">Selling price = cost + profit %. Blank boxes follow the next one up: a maker's own % beats the category %, which beats the overall %.</p>
           <div class="rt-grid">
-            <label>Overall<input type="number" id="rtMargin" min="0" max="500" step="1" inputmode="decimal" value="${esc(rateData.margin)}"></label>
-            ${makers.map(([, name]) => `<label>${esc(name)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-maker-margin="${esc(name)}" placeholder="${esc(rateData.margin)}" value="${(rateData.margins || {})[name] != null ? esc(rateData.margins[name]) : ''}"></label>`).join('')}
+            <label>Overall<input type="number" min="0" max="500" step="1" inputmode="decimal" data-margin value="${esc(rateData.margin)}"></label>
           </div>
+          <h3 style="margin:12px 0 6px;">By category (all makers)</h3>
+          <div class="rt-grid">${categories.map(c => `<label>${esc(c)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-margin data-category="${esc(c)}" placeholder="${esc(rateData.margin)}" value="${(rateData.categoryMargins || {})[c] != null ? esc(rateData.categoryMargins[c]) : ''}"></label>`).join('')}</div>
+          <h3 style="margin:12px 0 6px;">By maker (all categories)</h3>
+          <div class="rt-grid">
+            ${makers.map(([, name]) => `<label>${esc(name)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-margin data-maker="${esc(name)}" placeholder="${esc(rateData.margin)}" value="${(rateData.margins || {})[name] != null ? esc(rateData.margins[name]) : ''}"></label>`).join('')}
+          </div>
+          <p class="hint" style="margin:10px 0 0;">For one maker in one category, open the maker and use "Profit % by category".</p>
         </details>`}
         <details class="card" id="rtAdd">
           <summary><b>Add or update a rate</b></summary>
@@ -909,23 +925,21 @@
       } else {
         $('dBody').querySelectorAll('[data-rate-maker]').forEach(b => b.addEventListener('click', () => openRateMaker(b.dataset.rateMaker)));
       }
-      if (!openMaker) $('rtMargin').addEventListener('change', async e => {
-        try {
-          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', value: e.target.value }) });
-          rateData.margin = Number(e.target.value);
-          $('rtMsg').textContent = 'Profit % saved.';
-        } catch (err) { $('rtMsg').textContent = err.message; }
-      });
-      if (!openMaker) $('rtProfit').addEventListener('change', async e => {
-        const input = e.target.closest('[data-maker-margin]');
+      const saveMargin = async e => {
+        const input = e.target.closest('[data-margin]');
         if (!input) return;
-        const maker = input.dataset.makerMargin;
+        const { maker = '', category = '' } = input.dataset;
+        const blank = input.value === '';
         try {
-          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', maker, value: input.value }) });
-          if (input.value === '') delete rateData.margins[maker]; else rateData.margins[maker] = Number(input.value);
-          $('rtMsg').textContent = `${maker}: profit % saved.`;
+          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', maker, category, value: input.value }) });
+          const v = Number(input.value);
+          const slot = maker && category ? [rateData.makerCategory, `${maker}|${category}`] : maker ? [rateData.margins, maker] : category ? [rateData.categoryMargins, category] : null;
+          if (slot) { if (blank) delete slot[0][slot[1]]; else slot[0][slot[1]] = v; } else rateData.margin = v;
+          $('rtMsg').textContent = 'Profit % saved.';
+          if (openMaker) renderRateList();
         } catch (err) { $('rtMsg').textContent = err.message; }
-      });
+      };
+      if (openMaker) $('rtMakerProfit').addEventListener('change', saveMargin); else $('rtProfit').addEventListener('change', saveMargin);
       // A known code fills in the design's details.
       form.elements.code.addEventListener('change', () => {
         const known = rateData.rates.find(r => r.code === lower(form.elements.code.value).trim());
@@ -947,7 +961,7 @@
         const r = input && rateData.rates.find(x => x.id === Number(input.dataset.rateSell));
         if (!r) return;
         // An emptied box, or the automatic price typed back, follows the profit % again.
-        const value = input.value === '' || Number(input.value) === withMargin(r.unit_price, r.manufacturer) ? '' : Math.round(Number(input.value));
+        const value = input.value === '' || Number(input.value) === withMargin(r.unit_price, r) ? '' : Math.round(Number(input.value));
         try {
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'sell', code: r.code, component: r.component, value }) });
           await loadRates();

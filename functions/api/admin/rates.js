@@ -5,7 +5,7 @@
 // POST /api/admin/rates { action: 'sell', code, component, value }  own selling price ('' = back to profit %)
 // POST /api/admin/rates { action: 'add', rate }       a new entry; older ones stay as history
 // POST /api/admin/rates { action: 'delete', id }      removes one entry (typing mistakes)
-// POST /api/admin/rates { action: 'margin', value, maker? }  profit % on cost; with maker, only that maker's rates ('' = back to the overall %)
+// POST /api/admin/rates { action: 'margin', value, maker?, category? }  profit % on cost: overall, for one maker, one category, or one maker in one category ('' = back to the next one up)
 //
 // Tables (created once through the Cloudflare API):
 //   rates(id INTEGER PK, manufacturer, code, category, product, size, component,
@@ -25,13 +25,19 @@ export async function onRequestGet({ env }) {
   ]);
   let margin = 0;
   const margins = {}; // per maker
+  const categoryMargins = {}; // per category, all makers
+  const makerCategory = {}; // "maker|category"
   const selling = {}; // "code|part" → rupees
   for (const s of settings) {
     if (s.key === 'margin') margin = Number(s.value) || 0;
-    else if (s.key.startsWith('margin:')) margins[s.key.slice(7)] = Number(s.value) || 0;
+    else if (s.key.startsWith('marginc:')) categoryMargins[s.key.slice(8)] = Number(s.value) || 0;
+    else if (s.key.startsWith('margin:')) {
+      const name = s.key.slice(7);
+      (name.includes('|') ? makerCategory : margins)[name] = Number(s.value) || 0;
+    }
     else if (s.key.startsWith('sell:')) selling[s.key.slice(5)] = Number(s.value);
   }
-  return adminJson(200, { ok: true, rates: results, margin, margins, selling });
+  return adminJson(200, { ok: true, rates: results, margin, margins, categoryMargins, makerCategory, selling });
 }
 
 export async function onRequestPost({ env, request, data }) {
@@ -42,9 +48,10 @@ export async function onRequestPost({ env, request, data }) {
   const bad = error => adminJson(400, { ok: false, error });
 
   if (body.action === 'margin') {
-    const maker = text(body.maker, 80);
-    const key = maker ? `margin:${maker}` : 'margin';
-    if (maker && body.value === '') { // back to the overall profit %
+    const maker = text(body.maker, 80).replace(/\|/g, '');
+    const category = text(body.category, 40).replace(/\|/g, '');
+    const key = maker && category ? `margin:${maker}|${category}` : maker ? `margin:${maker}` : category ? `marginc:${category}` : 'margin';
+    if ((maker || category) && body.value === '') { // back to the next setting up
       await db.prepare(`DELETE FROM rate_settings WHERE key = ?1`).bind(key).run();
       return adminJson(200, { ok: true });
     }
