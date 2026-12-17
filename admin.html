@@ -151,6 +151,9 @@
     .rt-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
     .rt-grid input, .rt-grid select { width: 100%; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; color: var(--ink); background: #fff; }
     .rt-photo { display: block; width: 100%; max-width: 380px; height: auto; border-radius: 8px; margin-bottom: 8px; }
+    .rt-menu { display: grid; gap: 8px; }
+    .rt-menu button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+    .rt-menu button:hover, .rt-menu button:focus-visible { border-color: var(--terracotta); outline: none; }
     .rt-sell { width: 108px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; text-align: right; background: #fff; }
     .rt-maker { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .rt-link { border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--terracotta); cursor: pointer; }
@@ -747,7 +750,7 @@
     const RATE_OLD_DAYS = 90;
     const RATE_CATEGORIES = ['Sofas', 'L-shaped sofas', 'Dining', 'Beds', 'Furniture'];
     let rateData = { rates: [], margin: 0, margins: {}, selling: {} };
-    const rateFilter = { q: '', category: '', maker: '' };
+    const rateFilter = { q: '', category: '', maker: '' }; // maker '' = the manufacturer menu
     const lower = s => String(s || '').toLowerCase();
     // A maker's own profit % wins over the overall one.
     const makerMargin = maker => (rateData.margins || {})[maker] != null ? rateData.margins[maker] : rateData.margin;
@@ -806,51 +809,79 @@
       </tr>`;
     }
 
+    function rateMaker(d) {
+      const m = d.makers.find(x => lower(x.name) === rateFilter.maker);
+      // Guessed prices don't compete with real quotes for the label.
+      const cheapest = d.makers.find(x => !/estimate/i.test(x.name));
+      const size = m.parts[0].now.size;
+      return `${size ? `<span class="hint">${esc(size)}</span>` : ''}
+          <div class="rt-maker">
+            <span>Cost <b>${rs(m.total)}</b> · Selling <b>${rs(m.selling)}</b> · Profit <b>${rs(m.selling - m.total)}</b></span>
+            ${d.makers.length > 1 && m === cheapest ? '<span class="flag">Lowest total</span>' : ''}
+          </div>
+          <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Cost</th><th class="num">Selling (Rs)</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`;
+    }
+
+    function openRateMaker(key) {
+      Object.assign(rateFilter, { q: '', category: '', maker: key });
+      renderRates();
+      $('drawer').scrollTop = 0;
+    }
+
     function renderRateList() {
+      if (!rateFilter.maker) { $('rtList').innerHTML = ''; return; }
       const q = lower(rateFilter.q).trim();
       const list = rateDesigns().filter(d =>
         (!rateFilter.category || d.category === rateFilter.category) &&
-        (!rateFilter.maker || d.makers.some(m => lower(m.name) === rateFilter.maker)) &&
+        d.makers.some(m => lower(m.name) === rateFilter.maker) &&
         (!q || lower(`${d.code} ${d.product}`).includes(q)));
       $('rtList').innerHTML = list.length ? list.map(d => `
         <div class="card">
           <h3>${esc(d.code)} · ${esc(d.category)}</h3>
           ${ratePhoto(d)}
-          <b>${esc(d.product)}</b>${d.size ? ` <span class="hint">${esc(d.size)}</span>` : ''}
-          ${d.makers.map((m, i) => `
-            <div class="rt-maker">
-              <b>${esc(m.name)}${d.makers.length > 1 && i === 0 ? ' <span class="flag">Lowest total</span>' : ''}</b>
-              <span>Cost <b>${rs(m.total)}</b> · Selling <b>${rs(m.selling)}</b> · Profit <b>${rs(m.selling - m.total)}</b></span>
-            </div>
-            <div style="overflow-x:auto;"><table><thead><tr><th>Part</th><th class="num">Cost</th><th class="num">Selling (Rs)</th></tr></thead><tbody>${m.parts.map(ratePart).join('')}</tbody></table></div>`).join('')}
-        </div>`).join('') : `<p class="empty">${rateData.rates.length ? 'No design matches.' : 'No rates yet. Add the first one above.'}</p>`;
+          <b>${esc(d.product)}</b>
+          ${rateMaker(d)}
+        </div>`).join('') : `<p class="empty">${rateData.rates.length ? 'No design matches.' : 'No rates yet.'}</p>`;
     }
 
     function renderRates() {
       const makers = [...new Map(rateData.rates.map(r => [lower(r.manufacturer), r.manufacturer])).entries()];
+      if (!makers.some(([key]) => key === rateFilter.maker)) rateFilter.maker = '';
+      const openMaker = rateFilter.maker ? makers.find(([key]) => key === rateFilter.maker)[1] : '';
+      const designsOf = key => new Set(rateData.rates.filter(r => lower(r.manufacturer) === key).map(r => r.code)).size;
+      const openCategories = [...new Set(rateData.rates.filter(r => lower(r.manufacturer) === rateFilter.maker).map(r => r.category).filter(Boolean))];
       const categories = [...new Set([...RATE_CATEGORIES, ...rateData.rates.map(r => r.category).filter(Boolean)])];
       const codes = [...new Map(rateData.rates.map(r => [r.code, r.product])).entries()];
       const opts = (pairs, selected) => pairs.map(([v, label]) => `<option value="${esc(v)}"${v === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
       $('dBody').innerHTML = `
+        ${openMaker ? `
         <div class="card">
+          <button type="button" class="rt-link" id="rtBack">← All manufacturers</button>
+          <div class="big" style="margin:4px 0 10px;">${esc(openMaker)}</div>
           <div class="rt-grid">
             <label>Search<input type="search" id="rtSearch" placeholder="Name or code" value="${esc(rateFilter.q)}"></label>
-            <label>Category<select id="rtCategory">${opts([['', 'All'], ...categories.map(c => [c, c])], rateFilter.category)}</select></label>
-            <label>Manufacturer<select id="rtMaker">${opts([['', 'All'], ...makers], rateFilter.maker)}</select></label>
-            <label>Profit % on cost<input type="number" id="rtMargin" min="0" max="500" step="1" inputmode="decimal" value="${esc(rateData.margin)}"></label>
+            <label>Category<select id="rtCategory">${opts([['', 'All'], ...openCategories.map(c => [c, c])], rateFilter.category)}</select></label>
           </div>
-          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 0;">Selling price = cost + profit %. Type over any selling price to set your own; clear it to go back.</p>
+          <p class="hint" style="margin:8px 0 0;">Selling price = cost + ${esc(makerMargin(openMaker))}%. Type over any selling price to set your own; clear it to go back.</p>
+        </div>` : `
+        <div class="card">
+          <h3>Manufacturers</h3>
+          <div class="rt-menu">${makers.map(([key, name]) => [key, name, designsOf(key)]).sort((a, b) => /estimate/i.test(a[1]) - /estimate/i.test(b[1]) || a[1].localeCompare(b[1])).map(([key, name, n]) => `
+            <button type="button" data-rate-maker="${esc(key)}"><b>${esc(name)}</b><span class="hint">${esc(n)} design${n === 1 ? '' : 's'} ›</span></button>`).join('') || '<p class="hint" style="margin:0;">No rates yet. Add the first one below.</p>'}</div>
         </div>
-        <details class="card" id="rtMakers2">
-          <summary><b>Profit % by maker</b></summary>
-          <p class="hint" style="margin:6px 0 8px;">Blank = the overall profit % above. A maker's own % applies to all of that maker's rates.</p>
-          <div class="rt-grid">${makers.map(([, name]) => `<label>${esc(name)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-maker-margin="${esc(name)}" placeholder="${esc(rateData.margin)}" value="${(rateData.margins || {})[name] != null ? esc(rateData.margins[name]) : ''}"></label>`).join('')}</div>
-        </details>
+        <details class="card" id="rtProfit">
+          <summary><b>Profit %</b></summary>
+          <p class="hint" id="rtMsg" role="status" style="margin:6px 0 8px;">Selling price = cost + profit %. A blank manufacturer uses the overall %.</p>
+          <div class="rt-grid">
+            <label>Overall<input type="number" id="rtMargin" min="0" max="500" step="1" inputmode="decimal" value="${esc(rateData.margin)}"></label>
+            ${makers.map(([, name]) => `<label>${esc(name)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-maker-margin="${esc(name)}" placeholder="${esc(rateData.margin)}" value="${(rateData.margins || {})[name] != null ? esc(rateData.margins[name]) : ''}"></label>`).join('')}
+          </div>
+        </details>`}
         <details class="card" id="rtAdd">
           <summary><b>Add or update a rate</b></summary>
           <form id="rtForm" style="margin-top:10px;">
             <div class="rt-grid">
-              <label>Manufacturer<input name="manufacturer" list="rtMakers" required maxlength="80"></label>
+              <label>Manufacturer<input name="manufacturer" list="rtMakers" required maxlength="80" value="${esc(openMaker)}"></label>
               <label>Design code<input name="code" list="rtCodes" required maxlength="20" placeholder="e.g. s01"></label>
               <label>Product<input name="product" required maxlength="120"></label>
               <label>Category<select name="category">${opts(categories.map(c => [c, c]))}</select></label>
@@ -871,18 +902,21 @@
         <div id="rtList" style="display:grid;gap:14px;"></div>`;
 
       const form = $('rtForm');
-      $('rtSearch').addEventListener('input', e => { rateFilter.q = e.target.value; renderRateList(); });
-      $('rtCategory').addEventListener('change', e => { rateFilter.category = e.target.value; renderRateList(); });
-      $('rtMaker').addEventListener('change', e => { rateFilter.maker = e.target.value; renderRateList(); });
-      $('rtMargin').addEventListener('change', async e => {
+      if (openMaker) {
+        $('rtBack').addEventListener('click', () => openRateMaker(''));
+        $('rtSearch').addEventListener('input', e => { rateFilter.q = e.target.value; renderRateList(); });
+        $('rtCategory').addEventListener('change', e => { rateFilter.category = e.target.value; renderRateList(); });
+      } else {
+        $('dBody').querySelectorAll('[data-rate-maker]').forEach(b => b.addEventListener('click', () => openRateMaker(b.dataset.rateMaker)));
+      }
+      if (!openMaker) $('rtMargin').addEventListener('change', async e => {
         try {
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', value: e.target.value }) });
           rateData.margin = Number(e.target.value);
           $('rtMsg').textContent = 'Profit % saved.';
-          renderRateList();
         } catch (err) { $('rtMsg').textContent = err.message; }
       });
-      $('rtMakers2').addEventListener('change', async e => {
+      if (!openMaker) $('rtProfit').addEventListener('change', async e => {
         const input = e.target.closest('[data-maker-margin]');
         if (!input) return;
         const maker = input.dataset.makerMargin;
@@ -890,7 +924,6 @@
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', maker, value: input.value }) });
           if (input.value === '') delete rateData.margins[maker]; else rateData.margins[maker] = Number(input.value);
           $('rtMsg').textContent = `${maker}: profit % saved.`;
-          renderRateList();
         } catch (err) { $('rtMsg').textContent = err.message; }
       });
       // A known code fills in the design's details.
@@ -952,6 +985,7 @@
       current = null;
       openDrawer();
       $('dTitle').textContent = 'Rates';
+      rateFilter.maker = '';
       $('dBody').innerHTML = '<p class="hint">Loading…</p>';
       loadRates();
     });
