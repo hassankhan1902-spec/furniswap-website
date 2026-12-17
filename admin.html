@@ -746,12 +746,14 @@
     // price was typed for that part.
     const RATE_OLD_DAYS = 90;
     const RATE_CATEGORIES = ['Sofas', 'L-shaped sofas', 'Dining', 'Beds', 'Furniture'];
-    let rateData = { rates: [], margin: 0, selling: {} };
+    let rateData = { rates: [], margin: 0, margins: {}, selling: {} };
     const rateFilter = { q: '', category: '', maker: '' };
     const lower = s => String(s || '').toLowerCase();
-    const withMargin = n => Math.round(n * (1 + rateData.margin / 100));
+    // A maker's own profit % wins over the overall one.
+    const makerMargin = maker => (rateData.margins || {})[maker] != null ? rateData.margins[maker] : rateData.margin;
+    const withMargin = (n, maker) => Math.round(n * (1 + makerMargin(maker) / 100));
     const sellKey = r => `${r.code}|${lower(r.component)}`;
-    const sellPrice = r => (rateData.selling || {})[sellKey(r)] || withMargin(r.unit_price);
+    const sellPrice = r => (rateData.selling || {})[sellKey(r)] || withMargin(r.unit_price, r.manufacturer);
     const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
     // Designs → manufacturers → parts. Rows arrive newest first, so the first
@@ -800,7 +802,7 @@
         </td>
         <td class="num">${rs(r.unit_price)}${r.qty ? '' : '<div class="hint">not in total</div>'}</td>
         <td class="num"><input type="number" class="rt-sell" min="1" step="1" inputmode="numeric" aria-label="Selling price" data-rate-sell="${esc(r.id)}" value="${esc(sellPrice(r))}">
-          <div class="hint">${(rateData.selling || {})[sellKey(r)] ? 'your price' : `+${esc(rateData.margin)}%`}</div></td>
+          <div class="hint">${(rateData.selling || {})[sellKey(r)] ? 'your price' : `+${esc(makerMargin(r.manufacturer))}%`}</div></td>
       </tr>`;
     }
 
@@ -839,6 +841,11 @@
           </div>
           <p class="hint" id="rtMsg" role="status" style="margin:6px 0 0;">Selling price = cost + profit %. Type over any selling price to set your own; clear it to go back.</p>
         </div>
+        <details class="card" id="rtMakers2">
+          <summary><b>Profit % by maker</b></summary>
+          <p class="hint" style="margin:6px 0 8px;">Blank = the overall profit % above. A maker's own % applies to all of that maker's rates.</p>
+          <div class="rt-grid">${makers.map(([, name]) => `<label>${esc(name)}<input type="number" min="0" max="500" step="1" inputmode="decimal" data-maker-margin="${esc(name)}" placeholder="${esc(rateData.margin)}" value="${(rateData.margins || {})[name] != null ? esc(rateData.margins[name]) : ''}"></label>`).join('')}</div>
+        </details>
         <details class="card" id="rtAdd">
           <summary><b>Add or update a rate</b></summary>
           <form id="rtForm" style="margin-top:10px;">
@@ -875,6 +882,17 @@
           renderRateList();
         } catch (err) { $('rtMsg').textContent = err.message; }
       });
+      $('rtMakers2').addEventListener('change', async e => {
+        const input = e.target.closest('[data-maker-margin]');
+        if (!input) return;
+        const maker = input.dataset.makerMargin;
+        try {
+          await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'margin', maker, value: input.value }) });
+          if (input.value === '') delete rateData.margins[maker]; else rateData.margins[maker] = Number(input.value);
+          $('rtMsg').textContent = `${maker}: profit % saved.`;
+          renderRateList();
+        } catch (err) { $('rtMsg').textContent = err.message; }
+      });
       // A known code fills in the design's details.
       form.elements.code.addEventListener('change', () => {
         const known = rateData.rates.find(r => r.code === lower(form.elements.code.value).trim());
@@ -896,7 +914,7 @@
         const r = input && rateData.rates.find(x => x.id === Number(input.dataset.rateSell));
         if (!r) return;
         // An emptied box, or the automatic price typed back, follows the profit % again.
-        const value = input.value === '' || Number(input.value) === withMargin(r.unit_price) ? '' : Math.round(Number(input.value));
+        const value = input.value === '' || Number(input.value) === withMargin(r.unit_price, r.manufacturer) ? '' : Math.round(Number(input.value));
         try {
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'sell', code: r.code, component: r.component, value }) });
           await loadRates();

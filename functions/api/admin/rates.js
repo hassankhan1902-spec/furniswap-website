@@ -5,7 +5,7 @@
 // POST /api/admin/rates { action: 'sell', code, component, value }  own selling price ('' = back to profit %)
 // POST /api/admin/rates { action: 'add', rate }       a new entry; older ones stay as history
 // POST /api/admin/rates { action: 'delete', id }      removes one entry (typing mistakes)
-// POST /api/admin/rates { action: 'margin', value }   margin % added on top of the cost
+// POST /api/admin/rates { action: 'margin', value, maker? }  profit % on cost; with maker, only that maker's rates ('' = back to the overall %)
 //
 // Tables (created once through the Cloudflare API):
 //   rates(id INTEGER PK, manufacturer, code, category, product, size, component,
@@ -24,12 +24,14 @@ export async function onRequestGet({ env }) {
     env.PRICES_DB.prepare(`SELECT key, value FROM rate_settings`).all(),
   ]);
   let margin = 0;
+  const margins = {}; // per maker
   const selling = {}; // "code|part" → rupees
   for (const s of settings) {
     if (s.key === 'margin') margin = Number(s.value) || 0;
+    else if (s.key.startsWith('margin:')) margins[s.key.slice(7)] = Number(s.value) || 0;
     else if (s.key.startsWith('sell:')) selling[s.key.slice(5)] = Number(s.value);
   }
-  return adminJson(200, { ok: true, rates: results, margin, selling });
+  return adminJson(200, { ok: true, rates: results, margin, margins, selling });
 }
 
 export async function onRequestPost({ env, request, data }) {
@@ -40,11 +42,17 @@ export async function onRequestPost({ env, request, data }) {
   const bad = error => adminJson(400, { ok: false, error });
 
   if (body.action === 'margin') {
+    const maker = text(body.maker, 80);
+    const key = maker ? `margin:${maker}` : 'margin';
+    if (maker && body.value === '') { // back to the overall profit %
+      await db.prepare(`DELETE FROM rate_settings WHERE key = ?1`).bind(key).run();
+      return adminJson(200, { ok: true });
+    }
     const value = Number(body.value);
     if (body.value === '' || !(value >= 0 && value <= 500)) return bad('The margin must be between 0 and 500%.');
     await db.prepare(
-      `INSERT INTO rate_settings (key, value) VALUES ('margin', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    ).bind(String(value)).run();
+      `INSERT INTO rate_settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(key, String(value)).run();
     return adminJson(200, { ok: true });
   }
 
