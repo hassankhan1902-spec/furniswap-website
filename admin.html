@@ -154,6 +154,8 @@
     .rt-menu { display: grid; gap: 8px; }
     .rt-menu button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
     .rt-menu button:hover, .rt-menu button:focus-visible { border-color: var(--terracotta); outline: none; }
+    .rt-seats { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; }
+    .rt-seats input { width: 76px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; text-align: center; background: #fff; }
     .rt-sell { width: 108px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; text-align: right; background: #fff; }
     .rt-maker { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .rt-link { border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--terracotta); cursor: pointer; }
@@ -749,7 +751,7 @@
     // price was typed for that part.
     const RATE_OLD_DAYS = 90;
     const RATE_CATEGORIES = ['Sofas', 'L-shaped sofas', 'Dining', 'Beds', 'Furniture'];
-    let rateData = { rates: [], margin: 0, margins: {}, categoryMargins: {}, makerCategory: {}, selling: {} };
+    let rateData = { rates: [], margin: 0, margins: {}, categoryMargins: {}, makerCategory: {}, seats: {}, selling: {} };
     const rateFilter = { q: '', category: '', maker: '' }; // maker '' = the manufacturer menu
     const lower = s => String(s || '').toLowerCase();
     // Profit % for one maker's rate in one category. The most specific setting
@@ -761,7 +763,18 @@
     };
     const withMargin = (n, r) => Math.round(n * (1 + marginFor(r.manufacturer, r.category) / 100));
     const sellKey = r => `${r.code}|${lower(r.component)}`;
-    const sellPrice = r => (rateData.selling || {})[sellKey(r)] || withMargin(r.unit_price, r);
+    // Seats. A design's usual seat count comes from its per-seat rates. Changing
+    // it re-prices the sofa: per-seat rates are charged for the new number of
+    // seats, and a whole-sofa price (or a price you typed for the whole sofa)
+    // scales in proportion to the seats against the usual count.
+    const isSofa = r => /sofa/i.test(r.category);
+    const isPerSeat = r => lower(r.component) === 'per seat';
+    const baseSeats = code => { const p = rateData.rates.find(x => x.code === code && isPerSeat(x) && x.qty > 0); return p ? p.qty : 0; };
+    const seatsOf = code => (rateData.seats || {})[code] || baseSeats(code);
+    const scaleOf = r => { const b = baseSeats(r.code); return !isPerSeat(r) && isSofa(r) && b ? seatsOf(r.code) / b : 1; };
+    const qtyOf = r => isPerSeat(r) && baseSeats(r.code) ? seatsOf(r.code) : r.qty;
+    const costUnit = r => Math.round(r.unit_price * scaleOf(r));
+    const sellUnit = r => { const own = (rateData.selling || {})[sellKey(r)]; return own ? Math.round(own * scaleOf(r)) : withMargin(costUnit(r), r); };
     const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
     // Designs → manufacturers → parts. Rows arrive newest first, so the first
@@ -782,8 +795,8 @@
         ...d,
         makers: [...d.makers.values()].map(m => {
           const parts = [...m.parts.values()].sort((a, b) => b.now.qty - a.now.qty || b.now.unit_price - a.now.unit_price);
-          const sum = price => parts.reduce((s, p) => s + price(p.now) * p.now.qty, 0);
-          return { name: m.name, parts, total: sum(r => r.unit_price), selling: sum(sellPrice) };
+          const sum = price => parts.reduce((s, p) => s + price(p.now) * qtyOf(p.now), 0);
+          return { name: m.name, parts, total: sum(costUnit), selling: sum(sellUnit) };
         }).sort((a, b) => a.total - b.total),
       })).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
     }
@@ -808,8 +821,8 @@
           <div class="hint">${esc(r.quoted_on)} · <button type="button" class="rt-link" data-rate-edit="${esc(r.id)}">update</button> · <button type="button" class="rt-link" data-rate-delete="${esc(r.id)}">delete</button></div>
           ${history ? `<details><summary class="hint">Older rates (${esc(p.history.length)})</summary>${history}</details>` : ''}
         </td>
-        <td class="num">${rs(r.unit_price)}${r.qty ? '' : '<div class="hint">not in total</div>'}</td>
-        <td class="num"><input type="number" class="rt-sell" min="1" step="1" inputmode="numeric" aria-label="Selling price" data-rate-sell="${esc(r.id)}" value="${esc(sellPrice(r))}">
+        <td class="num">${rs(costUnit(r))}${qtyOf(r) ? '' : '<div class="hint">not in total</div>'}</td>
+        <td class="num"><input type="number" class="rt-sell" min="1" step="1" inputmode="numeric" aria-label="Selling price" data-rate-sell="${esc(r.id)}" value="${esc(sellUnit(r))}">
           <div class="hint">${(rateData.selling || {})[sellKey(r)] ? 'your price' : `+${esc(marginFor(r.manufacturer, r.category))}%`}</div></td>
       </tr>`;
     }
@@ -819,7 +832,10 @@
       // Guessed prices don't compete with real quotes for the label.
       const cheapest = d.makers.find(x => !/estimate/i.test(x.name));
       const size = m.parts[0].now.size;
-      return `${size ? `<span class="hint">${esc(size)}</span>` : ''}
+      const base = isSofa(d) ? baseSeats(d.code) : 0;
+      const seatBox = base ? `
+          <label class="rt-seats">Seats <input type="number" min="1" max="20" step="1" inputmode="numeric" data-seats="${esc(d.code)}" value="${esc(seatsOf(d.code))}"> <span class="hint">usual: ${esc(base)}${(rateData.seats || {})[d.code] ? ' · changed' : ''}</span></label>` : '';
+      return `${size ? `<span class="hint">${esc(size)}</span>` : ''}${seatBox}
           <div class="rt-maker">
             <span>Cost <b>${rs(m.total)}</b> · Selling <b>${rs(m.selling)}</b> · Profit <b>${rs(m.selling - m.total)}</b></span>
             ${d.makers.length > 1 && m === cheapest ? '<span class="flag">Lowest total</span>' : ''}
@@ -957,15 +973,28 @@
         } catch (err) { $('rtFormMsg').textContent = err.message; button.disabled = false; }
       });
       $('rtList').addEventListener('change', async e => {
+        const seat = e.target.closest('[data-seats]');
+        if (seat) {
+          const code = seat.dataset.seats;
+          const n = Math.round(Number(seat.value));
+          // Blank or the usual count = back to the usual.
+          const value = seat.value === '' || n === baseSeats(code) ? '' : n;
+          try {
+            await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'seats', code, value }) });
+            if (value === '') delete rateData.seats[code]; else rateData.seats[code] = n;
+          } catch (err) { window.alert(err.message); }
+          renderRateList();
+          return;
+        }
         const input = e.target.closest('[data-rate-sell]');
         const r = input && rateData.rates.find(x => x.id === Number(input.dataset.rateSell));
         if (!r) return;
         // An emptied box, or the automatic price typed back, follows the profit % again.
-        const value = input.value === '' || Number(input.value) === withMargin(r.unit_price, r) ? '' : Math.round(Number(input.value));
+        const value = input.value === '' || Number(input.value) === withMargin(costUnit(r), r) ? '' : Math.round(Number(input.value) / scaleOf(r));
         try {
           await api('/api/admin/rates', { method: 'POST', body: JSON.stringify({ action: 'sell', code: r.code, component: r.component, value }) });
           await loadRates();
-        } catch (err) { window.alert(err.message); input.value = sellPrice(r); }
+        } catch (err) { window.alert(err.message); input.value = sellUnit(r); }
       });
       $('rtList').addEventListener('click', async e => {
         const edit = e.target.closest('[data-rate-edit]');

@@ -2,6 +2,7 @@
 // PRICES_DB). Rates live only in the database, never in the project files.
 //
 // GET  /api/admin/rates                      all entries (newest first), profit % and set selling prices
+// POST /api/admin/rates { action: 'seats', code, value }  seat count for a sofa ('' = back to the usual)
 // POST /api/admin/rates { action: 'sell', code, component, value }  own selling price ('' = back to profit %)
 // POST /api/admin/rates { action: 'add', rate }       a new entry; older ones stay as history
 // POST /api/admin/rates { action: 'delete', id }      removes one entry (typing mistakes)
@@ -28,8 +29,10 @@ export async function onRequestGet({ env }) {
   const categoryMargins = {}; // per category, all makers
   const makerCategory = {}; // "maker|category"
   const selling = {}; // "code|part" → rupees
+  const seats = {}; // code → seats
   for (const s of settings) {
     if (s.key === 'margin') margin = Number(s.value) || 0;
+    else if (s.key.startsWith('seats:')) seats[s.key.slice(6)] = Number(s.value) || 0;
     else if (s.key.startsWith('marginc:')) categoryMargins[s.key.slice(8)] = Number(s.value) || 0;
     else if (s.key.startsWith('margin:')) {
       const name = s.key.slice(7);
@@ -37,7 +40,7 @@ export async function onRequestGet({ env }) {
     }
     else if (s.key.startsWith('sell:')) selling[s.key.slice(5)] = Number(s.value);
   }
-  return adminJson(200, { ok: true, rates: results, margin, margins, categoryMargins, makerCategory, selling });
+  return adminJson(200, { ok: true, rates: results, margin, margins, categoryMargins, makerCategory, seats, selling });
 }
 
 export async function onRequestPost({ env, request, data }) {
@@ -57,6 +60,23 @@ export async function onRequestPost({ env, request, data }) {
     }
     const value = Number(body.value);
     if (body.value === '' || !(value >= 0 && value <= 500)) return bad('The margin must be between 0 and 500%.');
+    await db.prepare(
+      `INSERT INTO rate_settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(key, String(value)).run();
+    return adminJson(200, { ok: true });
+  }
+
+  // Seat count for one sofa design (whichever manufacturer makes it).
+  if (body.action === 'seats') {
+    const code = text(body.code, 20).toLowerCase();
+    if (!code) return bad('Design code is needed.');
+    const key = `seats:${code}`;
+    if (body.value === '') {
+      await db.prepare(`DELETE FROM rate_settings WHERE key = ?1`).bind(key).run();
+      return adminJson(200, { ok: true });
+    }
+    const value = Number(body.value);
+    if (!(Number.isInteger(value) && value >= 1 && value <= 20)) return bad('Seats must be a whole number from 1 to 20.');
     await db.prepare(
       `INSERT INTO rate_settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     ).bind(key, String(value)).run();
