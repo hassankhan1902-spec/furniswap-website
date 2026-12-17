@@ -3930,7 +3930,7 @@
     .pq-badge.ok { background: rgba(70, 110, 80, 0.85); }
     .pq-badge.warn { background: rgba(196, 92, 42, 0.92); }
     .pq-add-item[disabled] { opacity: 0.5; cursor: not-allowed; }
-    .pq-honeypot { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; clip-path: inset(50%); pointer-events: none; }
+    .pq-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .pq-turnstile { margin: 4px 0 18px; min-height: 0; }
     .pq-submit { width: 100%; justify-content: center; }
     .pq-submit[disabled] { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -5470,7 +5470,7 @@
   <nav id="mainNav">
     <div class="container nav-container">
       <a href="#home" class="brand-logo" aria-label="FurniSwap Home">
-        <img src="resources/logo-horizontal-sm.png?v=2" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." class="brand-logo-img">
+        <img src="resources/logo-horizontal-sm.png" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." class="brand-logo-img">
       </a>
 
       <ul class="nav-menu" id="navMenu">
@@ -5513,7 +5513,7 @@
     <div class="drawer-content">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <a href="#home" onclick="closeDrawer()" aria-label="FurniSwap Home">
-          <img src="resources/logo-horizontal-sm.png?v=2" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." style="height:34px; width:auto; display:block;">
+          <img src="resources/logo-horizontal-sm.png" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." style="height:34px; width:auto; display:block;">
         </a>
         <button id="drawerCloseBtn" style="background:none; border:none; font-size:24px; color:var(--charcoal-muted); cursor:pointer;">&times;</button>
       </div>
@@ -5748,6 +5748,7 @@
             </a>
           </div>
           <p class="pq-fineprint" data-i18n="pq_success_note">Our team will review your photos and reply with a quote, usually within a few hours.</p>
+          <p class="pq-fineprint"><a href="https://www.instagram.com/furniswap/" target="_blank" rel="noopener" data-i18n="pq_success_ig">While you wait, see our latest designs on Instagram @furniswap</a></p>
           <button type="button" class="btn-secondary" style="margin-top:10px;" onclick="pqReset()">
             <span data-i18n="pq_again">Send another item</span>
           </button>
@@ -6045,7 +6046,7 @@
             <tr><th scope="row" data-i18n="facts_takein_l">What we take in</th><td data-i18n="facts_takein_v">Sofas, L-shape sofas, beds, dining sets, wardrobes and other household furniture</td></tr>
             <tr><th scope="row" data-i18n="facts_valuation_l">Valuation</th><td data-i18n="facts_valuation_v">Free, from WhatsApp photos, usually within 30 minutes, with no obligation</td></tr>
             <tr><th scope="row" data-i18n="facts_new_l">New furniture</th><td data-i18n="facts_new_v">Made to order on solid Acacia or Sheesham wood frames, in your size, fabric and finish</td></tr>
-            <tr><th scope="row" data-i18n="facts_price_l">Price</th><td data-i18n="facts_price_v">Shown on each design card, or on request; your swap credit is deducted from it</td></tr>
+            <tr><th scope="row" data-i18n="facts_price_l">Price</th><td data-i18n="facts_price_v">On request for each design; your swap credit is deducted from it</td></tr>
             <tr><th scope="row" data-i18n="facts_delivery_l">Delivery and assembly</th><td data-i18n="facts_delivery_v">Rs. 0 in Islamabad and Rawalpindi; old furniture is collected in the same visit</td></tr>
             <tr><th scope="row" data-i18n="facts_warranty_l">Warranty</th><td data-i18n="facts_warranty_v">1 year on new furniture</td></tr>
             <tr><th scope="row" data-i18n="facts_hours_l">Hours</th><td data-i18n="facts_hours_v">Monday to Saturday, 10am to 8pm</td></tr>
@@ -6087,7 +6088,7 @@
       <div class="footer-grid">
         <div>
           <div class="footer-brand-title">
-            <img src="resources/logo-horizontal-white-sm.png?v=2" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." style="height: 44px; width: auto; display: block; margin-bottom: 14px;">
+            <img src="resources/logo-horizontal-white-sm.png" width="442" height="100" alt="FurniSwap — Swap the old. Design the new." style="height: 44px; width: auto; display: block; margin-bottom: 14px;">
           </div>
           <p class="footer-bio" data-i18n="footer_bio">
             Your old furniture has real value. Save money on brand new furniture with FurniSwap. We check the value of your old furniture, give you an instant discount, and deliver brand-new furniture right to your home in Islamabad &amp; Rawalpindi.
@@ -6102,7 +6103,7 @@
           <div class="footer-col-title" data-i18n="footer_quick_links">Quick Links</div>
           <ul class="footer-nav-list">
             <li><a href="#how" data-i18n="nav_how">How It Works</a></li>
-            <li><a href="#photo-quote" data-i18n="nav_valuation">Upload &amp; Value</a></li>
+            <li><a href="#valuation" data-i18n="nav_valuation">Upload &amp; Value</a></li>
             <li><a href="#catalogue" data-i18n="nav_catalogue">Furniture Collection</a></li>
             <li><a href="furniswap-catalogue" data-i18n="footer_designs">All 46 Designs</a></li>
             <li><a href="sofa-exchange" data-i18n="footer_sofa_x">Sofa Exchange</a> &middot; <a href="bed-exchange" data-i18n="footer_bed_x">Beds</a> &middot; <a href="dining-table-exchange" data-i18n="footer_dining_x">Dining</a></li>
@@ -6678,6 +6679,7 @@
       pq_success_desc: { en: 'Your reference number:', ur: 'آپ کا ریفرنس نمبر:' },
       pq_success_wa: { en: 'Message us on WhatsApp &rarr;', ur: 'واٹس ایپ پر رابطہ کریں &larr;' },
       pq_success_note: { en: 'Our team will review your photos and reply with a quote, usually within a few hours.', ur: 'ہماری ٹیم آپ کی تصاویر دیکھ کر عموماً چند گھنٹوں میں قیمت بھیج دے گی۔' },
+      pq_success_ig: { en: 'While you wait, see our latest designs on Instagram @furniswap', ur: 'انتظار کے دوران انسٹاگرام پر ہمارے نئے ڈیزائن دیکھیں @furniswap' },
       pq_again: { en: 'Send another item', ur: 'ایک اور چیز بھیجیں' },
       step1_num: { en: 'Step 01', ur: 'پہلا مرحلہ' },
       step1_title: { en: 'Send Photos', ur: 'تصاویر بھیجیں' },
@@ -7167,7 +7169,7 @@
       facts_new_l: { en: 'New furniture', ur: 'نیا فرنیچر' },
       facts_new_v: { en: 'Made to order on solid Acacia or Sheesham wood frames, in your size, fabric and finish', ur: 'آرڈر پر تیار، ٹھوس اکیشیا یا شیشم کی لکڑی کے فریم، آپ کی پسند کے سائز، کپڑے اور فنش میں' },
       facts_price_l: { en: 'Price', ur: 'قیمت' },
-      facts_price_v: { en: 'Shown on each design card, or on request; your swap credit is deducted from it', ur: 'ہر ڈیزائن کارڈ پر درج ہے، ورنہ درخواست پر؛ آپ کا سویپ کریڈٹ اس میں سے منہا کیا جاتا ہے' },
+      facts_price_v: { en: 'On request for each design; your swap credit is deducted from it', ur: 'ہر ڈیزائن کی قیمت درخواست پر؛ آپ کا سویپ کریڈٹ اس میں سے منہا کیا جاتا ہے' },
       facts_delivery_l: { en: 'Delivery and assembly', ur: 'ڈیلیوری اور فٹنگ' },
       facts_delivery_v: { en: 'Rs. 0 in Islamabad and Rawalpindi; old furniture is collected in the same visit', ur: 'اسلام آباد اور راولپنڈی میں مفت؛ پرانا فرنیچر اسی وزٹ میں اٹھا لیا جاتا ہے' },
       facts_warranty_l: { en: 'Warranty', ur: 'وارنٹی' },
@@ -7371,19 +7373,6 @@
       });
     });
 
-    // Selling prices (Rs.) for designs whose maker rate is confirmed. A design not listed here shows 'Price on request'.
-    const CATALOGUE_PRICES = {
-      S01: 65000, S02: 130000, S03: 91000, S04: 117000, S05: 130000, S06: 156000,
-      B01: 156000, B02: 156000, B03: 195000, B04: 156000, B05: 156000, B06: 156000, B07: 156000, B08: 156000, B09: 195000, B10: 156000,
-      D01: 260000, D02: 260000, D03: 325000, D04: 130000,
-      F01: 104000, F02: 65000, F03: 52000, F04: 78000
-    };
-
-    CATALOGUE_ITEMS.forEach(it => {
-      const p = CATALOGUE_PRICES[it.code];
-      if (p) { it.priceMin = p; it.priceMax = p; }
-    });
-
     // Fabric colour choices. A design appears here once its colour photos exist in catalogue/img/colours/.
     // The value is the colour the main photo already shows; the other colours load <photoKey>-<colour>.jpg.
     const CATALOGUE_COLOURS = {
@@ -7422,14 +7411,10 @@
         'dining-09': 'cream',
         'dining-10': 'cream',
         'sofa-06': 'mustard',
-        'bed-01': 'cream',
-        'bed-02': 'cream',
         'bed-04': 'cream',
         'bed-05': 'cream',
         'bed-06': 'cream',
-        'bed-08': 'cream',
-        'bed-10': 'cream',
-        'furniture-05': 'cream'
+        'bed-08': 'cream'
       },
       // The colours each sofa offers, in order: its own colour plus clearly different ones, no repeats.
       sets: {
@@ -7459,14 +7444,10 @@
         'dining-09': ['cream', 'charcoal', 'sage', 'rust'],
         'dining-10': ['cream', 'charcoal', 'sage', 'rust'],
         'sofa-06': ['mustard', 'cream', 'charcoal', 'sage'],
-        'bed-01': ['cream', 'charcoal', 'sage'],
-        'bed-02': ['cream', 'charcoal', 'sage'],
         'bed-04': ['cream', 'charcoal', 'sage'],
         'bed-05': ['cream', 'charcoal', 'sage'],
         'bed-06': ['cream', 'charcoal', 'sage'],
-        'bed-08': ['cream', 'charcoal', 'sage'],
-        'bed-10': ['cream', 'charcoal', 'sage'],
-        'furniture-05': ['cream', 'charcoal', 'sage']
+        'bed-08': ['cream', 'charcoal', 'sage']
       }
     };
     function colourChoices(item) {
@@ -7608,12 +7589,12 @@
             ? `السلام علیکم فرنی سواپ! میں اپنا پرانا فرنیچر دے کر ${item.name} لینا چاہتا ہوں۔ براہ کرم قیمت اور دستیابی بتائیں۔`
             : `Hi FurniSwap! I want to swap my old furniture for the ${item.name}. Please tell me price and availability!`);
 
-        const priceLabel = isUr ? 'قیمت' : 'Price';
+        const priceLabel = hasPrice ? (isUr ? 'تخمینی قیمت' : 'Estimated Price') : (isUr ? 'قیمت' : 'Price');
         const priceVal = !hasPrice
           ? (isUr ? 'قیمت درخواست پر' : 'Price on request')
           : isUr
-            ? `${item.priceMin.toLocaleString('en-PK')} روپے سے`
-            : `From Rs. ${item.priceMin.toLocaleString('en-PK')}`;
+            ? `${(item.priceMin/1000).toFixed(0)} ہزار تا ${(item.priceMax/1000).toFixed(0)} ہزار روپے`
+            : `Rs. ${(item.priceMin/1000).toFixed(0)}K &ndash; ${(item.priceMax/1000).toFixed(0)}K`;
 
         const swapBtnText = isUr ? 'اس کے ساتھ تبدیل کریں &larr;' : 'Swap for this &rarr;';
 

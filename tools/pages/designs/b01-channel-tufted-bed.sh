@@ -2,7 +2,7 @@
 SLUG="designs/b01-channel-tufted-bed"
 KIND="design"
 TITLE="Channel Tufted Bed (B01) | Custom Bed in Islamabad | FurniSwap"
-DESC="Channel Tufted Bed by FurniSwap: Tall channel-stitched headboard with soft wings. Made to order in solid wood for Islamabad and Rawalpindi homes. From Rs. 156,000, with credit for your old furniture."
+DESC="Channel Tufted Bed by FurniSwap: Tall channel-stitched headboard with soft wings. Made to order in solid wood for Islamabad and Rawalpindi homes. Price on request, with credit for your old furniture."
 H1="Channel Tufted Bed"
 CRUMB="Channel Tufted Bed"
 PARENT_NAME="Designs"
@@ -13,7 +13,7 @@ MAIN_H="768"
 CTA_LABEL="Ask for a quote on WhatsApp"
 WA_TEXT="Hi FurniSwap! I'm interested in design B01 – Channel Tufted Bed from your catalogue. Please send me a quote."
 LEAD="Tall channel-stitched headboard with soft wings. Bed design <strong>B01</strong>, made to order by FurniSwap."
-HERO='<figure class="hero-img"><img id="heroPhoto" src="/catalogue/img/bed-01.jpg?v=20261208" width="1281" height="768" alt="Channel Tufted Bed, FurniSwap bed design B01" fetchpriority="high"></figure><div class="colour-pick"><p class="colour-label">Colour: <b class="colour-name">Cream / Ivory</b></p><div class="swatches" role="group" aria-label="Fabric colour"><button type="button" class="swatch active" style="background:#EDE3D1" data-src="/catalogue/img/bed-01.jpg?v=20261208" data-name="Cream / Ivory" title="Cream / Ivory" aria-label="Cream / Ivory" aria-pressed="true"></button><button type="button" class="swatch" style="background:#4A4A4D" data-src="/catalogue/img/colours/bed-01-charcoal.jpg?v=20261208" data-name="Charcoal Grey" title="Charcoal Grey" aria-label="Charcoal Grey" aria-pressed="false"></button><button type="button" class="swatch" style="background:#9FB19B" data-src="/catalogue/img/colours/bed-01-sage.jpg?v=20261208" data-name="Sage Green" title="Sage Green" aria-label="Sage Green" aria-pressed="false"></button></div><p class="colour-note">Tap a colour to see the Channel Tufted Bed in it. We confirm the exact shade with a fabric swatch before we start.</p></div><script src="/resources/colour-pick.js?v=20261208" defer></script>'
+HERO='<figure class="hero-img"><img src="/catalogue/img/bed-01.jpg?v=20261208" width="1281" height="768" alt="Channel Tufted Bed, FurniSwap bed design B01" fetchpriority="high"></figure>'
 IMAGES=()
 BODY=$(cat <<'BODYEOF'
 <h2>Who it suits</h2>
@@ -24,7 +24,7 @@ BODY=$(cat <<'BODYEOF'
 <ul>
   <li><strong>Design code:</strong> B01</li>
   <li><strong>Collection:</strong> Bed</li>
-  <li><strong>Price:</strong> from Rs. 156,000. The final price depends on size, wood and fabric</li>
+  <li><strong>Price:</strong> on request, depending on size, wood and fabric</li>
   <li><strong>Warranty:</strong> 1 year</li>
   <li><strong>Delivery and assembly:</strong> Rs. 0 in Islamabad and Rawalpindi</li>
 </ul>
@@ -42,6 +42,6 @@ BODY=$(cat <<'BODYEOF'
 BODYEOF
 )
 FAQ=(
-  "How much does the Channel Tufted Bed (B01) cost?|The Channel Tufted Bed (B01) starts from Rs. 156,000. Because every piece is made to order, the final price depends on the size, wood and fabric you choose. Send the design code B01 on WhatsApp to 0318 1955181 for an exact quote, and the value of your old furniture is deducted from it."
+  "How much does the Channel Tufted Bed (B01) cost?|Every FurniSwap piece is made to order, so the price depends on the size, wood and fabric you choose. Send the design code B01 on WhatsApp to 0318 1955181 for a quote, and the value of your old furniture is deducted from it."
   "Can I trade in my old bed for the Channel Tufted Bed?|Yes. Send photos of your old bed and we will give you a swap credit. You pay only the difference, and we take the old piece away when we deliver the new one."
 )

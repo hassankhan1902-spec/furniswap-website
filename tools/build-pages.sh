@@ -147,7 +147,7 @@ build() {
 <body>
   <header class="top">
     <div class="inner">
-      <a href="/" aria-label="FurniSwap home"><img src="/resources/logo-horizontal-sm.png?v=2" alt="FurniSwap" width="442" height="100"></a>
+      <a href="/" aria-label="FurniSwap home"><img src="/resources/logo-horizontal-sm.png" alt="FurniSwap" width="442" height="100"></a>
       <nav><a href="/furniswap-catalogue">Designs</a><a href="/guides/">Guides</a><a class="wa" href="$wa" target="_blank" rel="noopener">WhatsApp</a></nav>
     </div>
   </header>
@@ -199,7 +199,7 @@ for f in tools/pages/*.sh tools/pages/designs/*.sh; do build "$f"; done
 
 %s%s' "${LLMS[hub]}" "${LLMS[guide]}"
   printf '
-## Designs (made to order, prices on the design pages)
+## Designs (made to order, price on request)
 
 %s' "${LLMS[design]}"
   printf '
