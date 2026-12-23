@@ -14,9 +14,11 @@
 //   SITE_URL      plain text, e.g. https://furniswap.pk
 //   INTERNAL_KEY  secret, the same value as on the Pages project
 //   queue consumer: furniswap-pricing, batch size 1, max retries 3, concurrency 3
-//   cron: */10 * * * *
+//   crons: */10 * * * *   (sweep)
+//          0 3 * * *      (daily report email, 08:00 Pakistan time)
 
 const PRICE_TIMEOUT_MS = 4 * 60 * 1000;
+const DAILY_REPORT_CRON = '0 3 * * *';
 
 async function callSite(env, path, body) {
   const ctrl = new AbortController();
@@ -54,6 +56,10 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+    if (event.cron === DAILY_REPORT_CRON) {
+      ctx.waitUntil(callSite(env, '/api/internal/daily-report').then(r => console.log(JSON.stringify({ dailyReport: r.status, ...r.data }))));
+      return;
+    }
     ctx.waitUntil(callSite(env, '/api/internal/sweep').then(r => console.log(JSON.stringify({ sweep: r.status, ...r.data }))));
   },
 

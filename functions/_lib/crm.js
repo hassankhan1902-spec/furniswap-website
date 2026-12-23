@@ -10,6 +10,11 @@
 //
 // Website uploads and "+ New quote" create or update a customer automatically
 // (linkSubmission); approving a quote moves the customer to "Quoted" (quoteUpdated).
+//
+// Follow-up dates are set automatically, so the "Follow up now" list and the
+// morning email always show who to message next:
+//   photos received → today (quote them)        quote approved → today (send it)
+//   quote sent      → in QUOTE_FOLLOW_UP_DAYS days (have they decided?)
 
 export const STAGES = [
   { key: 'lead', label: 'New lead' },
@@ -33,6 +38,13 @@ export const SOURCES = {
   walkin: 'Walk-in',
   other: 'Other',
 };
+
+export const QUOTE_FOLLOW_UP_DAYS = 2;
+
+// Today's date in Pakistan (UTC+5), plus `days`, as YYYY-MM-DD.
+export function pkDate(days = 0) {
+  return new Date(Date.now() + 5 * 3600 * 1000 + days * 86400 * 1000).toISOString().slice(0, 10);
+}
 
 export const NOTE_KINDS = ['note', 'call', 'whatsapp', 'visit', 'system'];
 
@@ -103,7 +115,8 @@ export async function linkSubmission(env, { name, phone, source, quoteId, folder
     if (!row) return;
     const stage = autoStage(row.stage, 'photos');
     await db.batch([
-      db.prepare(`UPDATE customers SET stage = ?1, updated_at = ?2 WHERE id = ?3`).bind(stage, now, row.id),
+      db.prepare(`UPDATE customers SET stage = ?1, follow_up = COALESCE(follow_up, ?4), updated_at = ?2 WHERE id = ?3`)
+        .bind(stage, now, row.id, pkDate()),
       db.prepare(`INSERT OR IGNORE INTO customer_quotes (folder_id, customer_id, quote_id, status, created_at) VALUES (?1, ?2, ?3, 'new', ?4)`)
         .bind(folderId, row.id, quoteId, now),
       db.prepare(`INSERT INTO customer_notes (customer_id, kind, text, created_at, created_by) VALUES (?1, 'system', ?2, ?3, ?4)`)
@@ -132,9 +145,12 @@ export async function quoteUpdated(env, folderId, { status, credit, by = '' }) {
     ];
     if (status === 'approved' || status === 'sent') {
       const stage = autoStage(link.stage, 'quoted');
+      // Approved: send it today. Sent: check back in a couple of days.
+      // Customers who already accepted (or finished) keep their own date.
+      const followUp = stage !== 'quoted' ? null : pkDate(status === 'sent' ? QUOTE_FOLLOW_UP_DAYS : 0);
       stmts.push(db.prepare(
-        `UPDATE customers SET stage = ?1, ${credit === undefined ? '' : 'credit = ?4, '}updated_at = ?2 WHERE id = ?3`,
-      ).bind(...[stage, now, link.customer_id, ...(credit === undefined ? [] : [credit])]));
+        `UPDATE customers SET stage = ?1, follow_up = COALESCE(?4, follow_up), ${credit === undefined ? '' : 'credit = ?5, '}updated_at = ?2 WHERE id = ?3`,
+      ).bind(...[stage, now, link.customer_id, followUp, ...(credit === undefined ? [] : [credit])]));
       const text = status === 'approved'
         ? `Quote ${link.quote_id} approved: Rs ${Number(credit).toLocaleString('en-PK')}`
         : `Quote ${link.quote_id} sent to the customer`;

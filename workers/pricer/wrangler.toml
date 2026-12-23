@@ -17,6 +17,6 @@ max_retries = 3
 max_concurrency = 3
 
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["*/10 * * * *", "0 3 * * *"]   # sweep; daily report at 08:00 PKT
 
 # Secret (not in this file): INTERNAL_KEY

@@ -9,7 +9,9 @@ export async function onRequest(context) {
     return internalJson(404, { ok: false });
   }
   if (request.method !== 'POST') return internalJson(405, { ok: false });
-  if (!hasGoogleCredentials(env)) return internalJson(503, { ok: false, code: 'google_not_configured' });
+  // The daily report reads D1 only and works without Drive.
+  const needsDrive = !new URL(request.url).pathname.endsWith('/daily-report');
+  if (needsDrive && !hasGoogleCredentials(env)) return internalJson(503, { ok: false, code: 'google_not_configured' });
   try {
     return await context.next();
   } catch (err) {

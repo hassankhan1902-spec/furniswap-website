@@ -122,7 +122,15 @@
     .login input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; margin: 14px 0 10px; }
     .login .btn { width: 100%; padding: 11px; }
     .login .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 10px; }
-    @media (max-width: 600px) { .bar h1 { font-size: 20px; } }
+    .today { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+    .today h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; margin: 0; flex-basis: 100%; }
+    .today .stat { min-width: 92px; }
+    .today .stat b { display: block; font-size: 22px; color: var(--terracotta); line-height: 1.1; }
+    .today .stat span { font-size: 12px; color: var(--muted); }
+    .today .go { margin-left: auto; text-align: right; }
+    .followup textarea { min-height: 110px; }
+    .preview { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    @media (max-width: 600px) { .bar h1 { font-size: 20px; } .today .go { margin-left: 0; text-align: left; } }
   </style>
 </head>
 <body>
@@ -131,6 +139,7 @@
       <a href="/" aria-label="FurniSwap home"><img src="resources/furniswap-brand-logo-full-horizontal.png" alt="FurniSwap"></a>
       <h1>Customers</h1>
       <button class="btn" id="addBtn" type="button">+ Add customer</button>
+      <button class="btn secondary" id="importBtn" type="button">Import leads</button>
       <a class="btn secondary" href="/admin">Quotes</a>
       <button class="btn secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
@@ -150,6 +159,7 @@
 
   <main>
     <div id="notice"></div>
+    <section class="today" id="today" hidden></section>
     <div class="tools">
       <input type="search" id="search" placeholder="Search name, number, business or area" aria-label="Search customers">
       <div class="seg" role="group" aria-label="View">
@@ -226,6 +236,58 @@
       location.reload();
     });
 
+    // ------------------------------------------------------------ today panel
+    async function loadToday() {
+      try {
+        const { report: r } = await api('/api/admin/crm/report');
+        const y = r.last24h;
+        const toMessage = r.due.length + r.outreachDue;
+        $('today').hidden = false;
+        $('today').innerHTML = `
+          <h2>Today</h2>
+          <div class="stat"><b>${toMessage}</b><span>to message</span></div>
+          <div class="stat"><b>${y.newCustomers}</b><span>new in 24 h</span></div>
+          <div class="stat"><b>${y.quotesSent}</b><span>quotes sent</span></div>
+          <div class="stat"><b>${y.swapsDone}</b><span>swaps done</span></div>
+          <div class="go">
+            ${toMessage ? `<button class="btn" type="button" id="startBtn">Start follow-ups</button>` : '<span class="hint">Nobody is waiting. Nice work.</span>'}
+            ${r.noNextStep ? `<div class="hint" style="margin-top:6px;">${r.noNextStep} customer${r.noNextStep === 1 ? ' has' : 's have'} no next step set</div>` : ''}
+          </div>`;
+        if ($('startBtn')) $('startBtn').addEventListener('click', async () => {
+          view = 'list'; filter = 'due'; localStorage.setItem('fs-crm-view', view);
+          await load();
+          if (customers.length) openCustomer(customers[0].id);
+        });
+      } catch (err) { /* the list shows any error */ }
+    }
+
+    // ------------------------------------------------------------ ready-made messages
+    // Plain wording; the call to action is always "upload photos at furniswap.pk".
+    // Never put the showroom address in these.
+    const firstName = c => (c.business && c.source === 'outreach') ? '' : String(c.name || '').split(' ')[0];
+    function messageFor(c) {
+      const hi = `Assalam o Alaikum${firstName(c) ? ' ' + firstName(c) : ''}!`;
+      const credit = c.credit != null ? ` (${rs(c.credit)} credit)` : '';
+      if (c.source === 'outreach' && c.stage === 'lead') {
+        return `${hi} This is FurniSwap. We take old furniture and give credit towards new furniture, so ${c.business || 'your business'} can upgrade rooms without paying full price.\n\nSend a few photos at furniswap.pk and we will tell you the credit. It takes 2 minutes.`;
+      }
+      switch (c.stage) {
+        case 'lead':
+        case 'contacted':
+          return `${hi} FurniSwap here. Would you like to know how much credit your old furniture can get towards new furniture?\n\nUpload a few photos at furniswap.pk and we will send you a free quote.`;
+        case 'photos':
+          return `${hi} Thank you for sending your photos to FurniSwap. Your quote is almost ready and we will send it to you today.`;
+        case 'quoted':
+          return `${hi} Did you get a chance to look at your FurniSwap quote${credit}? Happy to answer any questions or help you choose your new furniture.`;
+        case 'accepted':
+          return `${hi} Thank you for choosing FurniSwap. Which day suits you for the swap?`;
+        default:
+          return `${hi} FurniSwap here. Just checking in. Let us know if you need anything.`;
+      }
+    }
+    // When to check again after a follow-up: leads are given a few days, quotes two.
+    const nextAfterSend = c => addDays(c.stage === 'quoted' || c.stage === 'accepted' ? 2 : c.stage === 'photos' ? 1 : 4);
+
     function notice(msg, isErr) { $('notice').innerHTML = msg ? `<div class="notice${isErr ? ' err' : ''}">${esc(msg)}</div>` : ''; }
 
     // ------------------------------------------------------------ list
@@ -245,6 +307,7 @@
         customers = data.customers;
         notice('');
         render();
+        loadToday();
       } catch (err) {
         if (seq !== loadSeq) return;
         if (err.code === 'login_required' || err.code === 'password_not_set') { $('out').innerHTML = ''; return; }
@@ -412,6 +475,96 @@
       });
     });
 
+    // ------------------------------------------------------------ import leads
+    // Reads a CSV (e.g. the guest-house lists) in the browser; only the rows go to
+    // the server. Columns are found by their header: name / guest house / business,
+    // phone / whatsapp / number, sector / area, note, status / date messaged / date.
+    function parseCsv(textIn) {
+      const rows = []; let row = [], cell = '', q = false;
+      const s = textIn.replace(/^\uFEFF/, '');
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (q) {
+          if (ch === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') q = false;
+          else cell += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === ',' || ch === '\t') { row.push(cell); cell = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && s[i + 1] === '\n') i++;
+          row.push(cell); cell = '';
+          if (row.some(v => v.trim())) rows.push(row);
+          row = [];
+        } else cell += ch;
+      }
+      row.push(cell);
+      if (row.some(v => v.trim())) rows.push(row);
+      return rows;
+    }
+    function leadsFromCsv(textIn) {
+      const rows = parseCsv(textIn);
+      if (rows.length < 2) return [];
+      const head = rows[0].map(h => h.trim().toLowerCase());
+      const col = (...names) => head.findIndex(h => names.includes(h));
+      const iName = col('guest house', 'name', 'business', 'company');
+      const iPhone = col('phone', 'number', 'mobile', 'phone number');
+      const iWa = col('whatsapp');
+      const iArea = col('sector', 'area', 'location');
+      const iNote = col('note', 'notes');
+      const iStatus = col('status');
+      const iDate = col('date messaged', 'date');
+      const get = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : '');
+      return rows.slice(1).map(r => {
+        let phone = get(r, iPhone);
+        if (!phone) { const m = get(r, iWa).match(/wa\.me\/(\d+)/); phone = m ? m[1] : get(r, iWa); }
+        const status = get(r, iStatus);
+        const contacted = !!get(r, iDate) || (!!status && !/not contacted/i.test(status));
+        const name = get(r, iName);
+        return { name, business: name, phone, area: get(r, iArea), note: get(r, iNote), contacted };
+      }).filter(l => l.name || l.phone);
+    }
+
+    $('importBtn').addEventListener('click', () => {
+      current = null;
+      $('dTitle').textContent = 'Import outreach leads';
+      $('dBody').innerHTML = `
+        <div class="card stack">
+          <p class="hint" style="margin:0;">Pick a CSV file (like the guest-house lists) or paste it below. Each lead is added as <b>New lead</b> from <b>Outreach</b>, and their first follow-up is spread over the next days, so a few come up in "Follow up now" each morning. Numbers already in Customers are skipped.</p>
+          <p class="hint" style="margin:0;">Rows that were already messaged (a date or a status other than "Not contacted") come in as <b>Contacted</b> with a follow-up in 3 days. Import the send log first so they are marked correctly.</p>
+          <label>CSV file<input type="file" id="iFile" accept=".csv,.tsv,.txt,text/csv"></label>
+          <label>Or paste<textarea id="iText" placeholder="Guest house,Sector,Phone,..."></textarea></label>
+          <label style="max-width:200px;">New leads per day<input type="number" id="iPerDay" value="5" min="1" max="50"></label>
+          <div id="iPreview" class="hint"></div>
+          <div class="actions"><button class="btn" type="button" id="iGo" disabled>Import</button><span class="err-line" id="iErr"></span></div>
+        </div>`;
+      openDrawer();
+      let leads = [];
+      const preview = () => {
+        leads = leadsFromCsv($('iText').value);
+        const contacted = leads.filter(l => l.contacted).length;
+        const withPhone = leads.filter(l => l.phone).length;
+        $('iGo').disabled = !withPhone;
+        $('iPreview').innerHTML = leads.length ? `Found <b>${leads.length}</b> rows: ${withPhone} with a phone number, ${contacted} already messaged.
+          <div class="preview" style="margin-top:6px;"><table><tbody>${leads.slice(0, 50).map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.area)}</td><td>${esc(l.phone)}</td><td>${l.contacted ? 'messaged' : ''}</td></tr>`).join('')}</tbody></table></div>`
+          : ($('iText').value.trim() ? 'No rows found. The first line must be the column names.' : '');
+      };
+      $('iText').addEventListener('input', preview);
+      $('iFile').addEventListener('change', async () => {
+        const f = $('iFile').files[0];
+        if (f) { $('iText').value = await f.text(); preview(); }
+      });
+      $('iGo').addEventListener('click', async () => {
+        $('iGo').disabled = true; $('iErr').textContent = '';
+        try {
+          const r = await post('/api/admin/crm/customers', { action: 'import', perDay: Number($('iPerDay').value), leads: leads.filter(l => l.phone) });
+          $('dBody').innerHTML = `<div class="card"><h3>Done</h3>
+            <p style="margin:0 0 6px;">Added <b>${r.added}</b> lead${r.added === 1 ? '' : 's'}. ${r.alreadyThere ? `${r.alreadyThere} were already in Customers.` : ''}</p>
+            <p class="hint" style="margin:0;">The last new lead comes up on ${esc(fmtDay(r.lastDay))}.${r.skipped.length ? ` Skipped ${r.skipped.length} without a valid number.` : ''}</p></div>`;
+          load();
+        } catch (err) { $('iErr').textContent = err.message; $('iGo').disabled = false; }
+      });
+    });
+
     async function openCustomer(id) {
       openDrawer();
       $('dTitle').textContent = 'Loading…';
@@ -428,12 +581,28 @@
       const { customer: c, notes, quotes } = current;
       $('dTitle').textContent = c.name;
       const wa = c.phone ? `https://wa.me/${encodeURIComponent(c.phone)}` : null;
+      // Newest quote approved but never sent: don't ask "did you look at your quote?".
+      const unsent = c.stage === 'quoted' && quotes[0] && quotes[0].status === 'approved' ? quotes[0] : null;
       $('dBody').innerHTML = `
         <div class="actions" style="margin:0;">
           <span class="pill sg-${esc(c.stage)}">${esc(stageLabel(c.stage))}</span>
           ${wa ? `<a class="btn small" href="${wa}" target="_blank" rel="noopener">Open WhatsApp</a><a class="btn small secondary" href="tel:+${esc(c.phone)}">Call</a>` : ''}
           <span class="hint">Added ${esc(fmtWhen(c.created_at))}</span>
         </div>
+
+        ${unsent ? `<div class="card followup">
+          <h3>This quote is not marked as sent</h3>
+          <p class="hint" style="margin:0 0 10px;">${esc(unsent.quote_id)}${unsent.credit != null ? ` (${rs(unsent.credit)} credit)` : ''} is approved but not marked as sent. Send it from the Quotes page and the next follow-up is set automatically.</p>
+          <a class="btn" href="/admin#q=${encodeURIComponent(unsent.folder_id)}">Open the quote to send it</a>
+        </div>` : wa && c.stage !== 'done' && c.stage !== 'lost' ? `<div class="card followup">
+          <h3>Send a follow-up</h3>
+          <textarea id="waText" aria-label="Message">${esc(messageFor(c))}</textarea>
+          <div class="actions">
+            <button class="btn" type="button" id="waSend">Send on WhatsApp</button>
+            <span class="hint">Opens WhatsApp with this message, logs it and sets the next follow-up for ${esc(fmtDay(nextAfterSend(c)))}.</span>
+          </div>
+          <div class="err-line" id="waErr"></div>
+        </div>` : ''}
 
         <div class="card">
           <h3>Log what happened</h3>
@@ -469,6 +638,21 @@
         <div style="text-align:right;"><button class="btn danger small" type="button" id="delBtn">Delete customer</button></div>`;
 
       const path = `/api/admin/crm/customers/${c.id}`;
+      if ($('waSend')) $('waSend').addEventListener('click', async () => {
+        const msg = $('waText').value.trim();
+        if (!msg) return;
+        // Open WhatsApp first (in the click, so the browser allows the new tab).
+        window.open(`${wa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        $('waSend').disabled = true; $('waErr').textContent = '';
+        // Working through "Follow up now": move on to the next customer.
+        const idx = customers.findIndex(x => x.id === c.id);
+        const next = filter === 'due' && idx >= 0 ? customers[idx + 1] : null;
+        try {
+          await post(path, { action: 'note', kind: 'whatsapp', text: `Sent follow-up: ${msg.replace(/\s+/g, ' ').slice(0, 300)}`, followUp: nextAfterSend(c) });
+          await load();
+          if (next) openCustomer(next.id); else await openCustomer(c.id);
+        } catch (err) { $('waErr').textContent = err.message; $('waSend').disabled = false; }
+      });
       $('noteBtn').addEventListener('click', async () => {
         $('noteBtn').disabled = true; $('nErr').textContent = '';
         try {

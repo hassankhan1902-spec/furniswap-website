@@ -3,6 +3,7 @@
 // GET  /api/admin/crm/customers?stage=lead|...|all&due=1&q=text
 //      customers (up to 500), counts per stage and how many follow-ups are due
 // POST /api/admin/crm/customers { action: 'create', customer: { name, phone, business, area, source, stage, followUp, note } }
+// POST /api/admin/crm/customers { action: 'import', perDay, leads: [...] }   outreach leads, see importLeads
 import { adminJson } from '../_middleware.js';
 import { normalizePhone } from '../../../_lib/intake.js';
 import { STAGES, STAGE_KEYS, SOURCES, ensureCrmTables } from '../../../_lib/crm.js';
@@ -125,5 +126,60 @@ export async function onRequestPost({ env, request, data }) {
     return adminJson(200, { ok: true, id: row.id });
   }
 
+  if (body.action === 'import') return importLeads(db, body, data.adminEmail);
+
   return adminJson(400, { ok: false, error: 'Unknown action.' });
+}
+
+// { action: 'import', perDay, leads: [{ name, phone, business, area, note, contacted }] }
+// Adds outreach leads (e.g. the guest-house lists) and spreads their first
+// follow-up over the coming days, `perDay` a day, so the "Follow up now" list
+// hands out a few each morning. Numbers already in the CRM are skipped.
+const MAX_IMPORT = 300;
+async function importLeads(db, body, by) {
+  const leads = Array.isArray(body.leads) ? body.leads.slice(0, MAX_IMPORT) : [];
+  const perDay = Math.min(50, Math.max(1, Math.round(Number(body.perDay)) || 5));
+  const today = todayPk();
+  const day = n => { const d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+  const rows = [];
+  const skipped = [];
+  const seen = new Set();
+  for (const l of leads) {
+    const { fields, error } = cleanCustomer({
+      name: l.name || l.business, phone: l.phone, business: l.business || '', area: l.area || '',
+    }, { requireName: true });
+    if (error || !fields.phone) { skipped.push({ name: text(l.name || l.business, 80), reason: error || 'No phone number' }); continue; }
+    if (seen.has(fields.phone)) continue;
+    seen.add(fields.phone);
+    rows.push({ ...fields, note: text(l.note, 500), contacted: !!l.contacted });
+  }
+  if (!rows.length) return adminJson(400, { ok: false, error: 'No leads with a phone number found.', skipped });
+
+  // Already-messaged leads get checked again in 3 days; new ones are spread out.
+  let n = 0;
+  const now = new Date().toISOString();
+  const stmts = rows.map(r => {
+    const followUp = r.contacted ? day(3) : day(Math.floor(n++ / perDay));
+    return db.prepare(
+      `INSERT INTO customers (name, phone, business, area, source, stage, follow_up, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, 'outreach', ?5, ?6, ?7, ?7) ON CONFLICT DO NOTHING RETURNING id`,
+    ).bind(r.name, r.phone, r.business, r.area, r.contacted ? 'contacted' : 'lead', followUp, now);
+  });
+  const results = await db.batch(stmts);
+  const noteStmts = [];
+  let added = 0;
+  results.forEach((res, i) => {
+    const id = res.results && res.results[0] && res.results[0].id;
+    if (!id) return;
+    added++;
+    const t = ['Imported from the outreach list', rows[i].note].filter(Boolean).join(': ');
+    noteStmts.push(db.prepare(`INSERT INTO customer_notes (customer_id, kind, text, created_at, created_by) VALUES (?1, 'system', ?2, ?3, ?4)`)
+      .bind(id, t, now, by));
+  });
+  if (noteStmts.length) await db.batch(noteStmts);
+  return adminJson(200, {
+    ok: true, added, alreadyThere: rows.length - added, skipped,
+    lastDay: n ? day(Math.floor((n - 1) / perDay)) : today,
+  });
 }
