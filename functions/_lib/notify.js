@@ -69,71 +69,121 @@ ${row('Received', `${esc(when)} (PKT)`)}
   }
 }
 
-// Morning email: the daily report from report.js. Returns true when sent.
+// The 1 PM team email, from buildTeamReport in report.js. One section per
+// expert; the ones that need the owner come first. Returns { subject, text, html }.
+export function teamReportEmail(r) {
+  const y = r.last24h;
+  const q = r.quotes;
+  const day = new Date(r.today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+  const stageLabel = k => (r.stages.find(s => s.key === k) || {}).label || k;
+  const age = d => (d < 1 ? 'photos sent in the last day' : `photos sent ${many(d, 'day', 'days')} ago`);
+  const MAX_ROWS = 10;
+  const rows = (list, line) => [
+    ...list.slice(0, MAX_ROWS).map(line),
+    ...(list.length > MAX_ROWS ? [`and ${list.length - MAX_ROWS} more`] : []),
+  ];
+  const quoteRows = list => rows(list, i => `${i.name} (${age(i.days)})`);
+  const noQuotes = { act: true, parts: [{ head: 'Could not read the quotes this time. Please check the Quotes page.' }] };
+
+  // act: needs the owner today. parts: { head, items } blocks; none = `nothing`.
+  const planFor = (kind, nothing) => {
+    if (!r.plan) return { parts: [{ head: 'The posting plan is not connected to this email yet.' }] };
+    const planned = r.plan.filter(p => p.kind === kind);
+    const on = (label, test) => {
+      const items = planned.filter(test).map(p => p.title);
+      return { head: items.length ? `Planned for ${label}:` : `Nothing planned for ${label}.`, items };
+    };
+    return planned.length ? { parts: [on('today', p => p.day === r.today), on('tomorrow', p => p.day !== r.today)] } : { nothing };
+  };
+  const list = (n, one, more, items) => (n ? [{ head: `${many(n, one, more)}`, items }] : []);
+
+  const sections = [
+    {
+      who: 'Mr. Sales', link: ['Open the follow-up list', `${SITE}/customers`],
+      act: r.due.length > 0 || r.noNextStep > 0, nothing: 'Nobody to message today.',
+      parts: [
+        ...list(r.due.length, 'customer to message today:', r.due.length === 40 ? 'or more customers to message today:' : 'customers to message today:', // the list stops at 40
+          rows(r.due, c => `${c.name}${c.business ? ` (${c.business})` : ''}: ${stageLabel(c.stage)}${c.follow_up < r.today ? ', overdue' : ''}`)),
+        ...list(r.noNextStep, 'active customer has no follow-up date.', 'active customers have no follow-up date.'),
+      ],
+    },
+    {
+      who: 'Mr. Pricing', link: ['Open the quotes', `${SITE}/admin`],
+      nothing: 'No quotes are waiting.',
+      ...(q ? {
+        act: q.toApprove.length + q.notSent.length > 0,
+        parts: [
+          ...list(q.toApprove.length, 'quote waiting for your approval:', 'quotes waiting for your approval:', quoteRows(q.toApprove)),
+          ...list(q.notSent.length, 'approved quote not marked as sent:', 'approved quotes not marked as sent:', quoteRows(q.notSent)),
+        ],
+      } : noQuotes),
+    },
+    {
+      who: 'Mr. Website', link: ['Open the quotes', `${SITE}/admin`],
+      nothing: 'No quote requests are stuck.',
+      ...(q ? {
+        act: q.stuck.length > 0,
+        parts: list(q.stuck.length, 'quote request is stuck and has no price yet:', 'quote requests are stuck and have no price yet:', quoteRows(q.stuck)),
+      } : noQuotes),
+    },
+    {
+      who: 'Mr. Outreach', link: ['Open the customers', `${SITE}/customers`],
+      act: r.outreachDue > 0, nothing: 'No outreach follow-ups are due.',
+      parts: list(r.outreachDue, 'outreach follow-up is due.', 'outreach follow-ups are due.'),
+    },
+    { who: 'Mr. Instagram', ...planFor('post', 'No posts are planned for today or tomorrow.') },
+    { who: 'Mr. Reels', ...planFor('reel', 'No reels are planned for today or tomorrow.') },
+    {
+      who: 'Mr. Business Analyst', nothing: 'Nothing new was recorded in the last 24 hours.',
+      parts: y.newCustomers + y.quotesApproved + y.quotesSent + y.swapsDone ? [{
+        head: 'Recorded in the last 24 hours:',
+        items: [`New customers: ${y.newCustomers}`, `Quotes approved: ${y.quotesApproved}`, `Quotes sent: ${y.quotesSent}`, `Swaps done: ${y.swapsDone}`],
+      }] : [],
+    },
+  ].map(s => ({ ...s, parts: s.parts || [] }));
+
+  const needsYou = sections.filter(s => s.act);
+  const ordered = [...needsYou, ...sections.filter(s => !s.act)];
+  const intro = needsYou.length ? `Needs you today: ${needsYou.map(s => s.who).join(', ')}.` : 'Nothing needs you today.';
+  const footer = 'This email shows only what is recorded on the website and the Customers page. It cannot see WhatsApp chats, and it cannot confirm that a planned post went out.';
+
+  const text = [
+    'FurniSwap team report', day, '', intro,
+    ...ordered.flatMap(s => ['', s.who.toUpperCase(),
+      ...(s.parts.length ? s.parts.flatMap(p => [p.head, ...(p.items || []).map(i => `  - ${i}`)]) : [s.nothing]),
+      ...(s.act && s.link ? [`${s.link[0]}: ${s.link[1]}`] : [])]),
+    '', footer,
+  ].join('\n');
+
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1A1A1A;background:#F5EFE6;padding:20px 12px">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:22px">
+<h1 style="margin:0 0 2px;font:600 26px Georgia,serif">Team report</h1>
+<p style="margin:0 0 12px;color:#666">${esc(day)}</p>
+<p style="margin:0;font-weight:700">${esc(intro)}</p>
+${ordered.map(s => `<div style="border-top:1px solid #D7C6B3;margin-top:18px;padding-top:14px">
+<h2 style="margin:0 0 4px;font:600 19px Georgia,serif;color:${s.act ? '#C45C2A' : '#1A1A1A'}">${esc(s.who)}</h2>
+${s.parts.length ? s.parts.map(p => `<p style="margin:6px 0 0">${esc(p.head)}</p>${p.items && p.items.length ? `<ul style="margin:4px 0 0;padding-left:20px">${p.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}`).join('') : `<p style="margin:6px 0 0;color:#666">${esc(s.nothing)}</p>`}
+${s.act && s.link ? `<p style="margin:10px 0 0"><a href="${s.link[1]}" style="color:#C45C2A;font-weight:700">${s.link[0]}</a></p>` : ''}
+</div>`).join('\n')}
+<p style="border-top:1px solid #D7C6B3;margin:20px 0 0;padding-top:12px;font-size:12px;color:#666">${footer}</p>
+</div></div>`;
+
+  return { subject: needsYou.length ? `FurniSwap team report: ${many(needsYou.length, 'area needs', 'areas need')} you today` : 'FurniSwap team report: nothing needs you today', text, html };
+}
+
+// Sends the team email. Returns true when sent.
 export async function sendDailyReport(env, r) {
   if (!hasEmailConfig(env)) return false;
   const to = String(env.NOTIFY_EMAIL_TO).split(',').map(s => s.trim()).filter(Boolean);
   const from = env.NOTIFY_EMAIL_FROM || 'quotes@furniswap.pk';
-  const crmUrl = `${SITE}/customers`;
-  const y = r.last24h;
-  const day = new Date(r.today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const rs = n => (n == null ? '' : `Rs ${Number(n).toLocaleString('en-PK')}`);
-  const stageLabel = k => (r.stages.find(s => s.key === k) || {}).label || k;
-  const late = c => c.follow_up < r.today;
-  const pipeline = r.stages.filter(s => s.key !== 'lost').map(s => `${s.label}: ${s.n}`).join('  ·  ');
-
-  const lines = [
-    `FurniSwap: ${day}`,
-    '',
-    'Last 24 hours',
-    `  New customers:   ${y.newCustomers}`,
-    `  Quotes approved: ${y.quotesApproved}`,
-    `  Quotes sent:     ${y.quotesSent}`,
-    `  Swaps done:      ${y.swapsDone}`,
-    `  Messages/calls logged: ${y.messagesLogged}`,
-    '',
-    `Message today (${r.due.length})`,
-    ...(r.due.length ? r.due.map(c => `  - ${c.name}${c.business ? ` (${c.business})` : ''}: ${stageLabel(c.stage)}${c.credit != null ? `, ${rs(c.credit)}` : ''}${late(c) ? '  [overdue]' : ''}`) : ['  Nobody. Nice work.']),
-    ...(r.outreachDue ? ['', `Outreach leads to message today: ${r.outreachDue}`] : []),
-    ...(r.noNextStep ? ['', `Customers with no next step set: ${r.noNextStep}`] : []),
-    '',
-    `Pipeline: ${pipeline}`,
-    '',
-    `Open the follow-up list: ${crmUrl}`,
-  ];
-
-  const stat = (n, label) => `<td style="padding:10px 14px;background:#FAF7F2;border-radius:8px;text-align:center">
-    <div style="font-size:22px;font-weight:700;color:#C45C2A">${n}</div><div style="font-size:12px;color:#666">${label}</div></td>`;
-  const dueRows = r.due.map(c => `<tr>
-    <td style="padding:6px 10px 6px 0;border-bottom:1px solid #eee">${esc(c.name)}${c.business ? `<br><span style="color:#888;font-size:12px">${esc(c.business)}</span>` : ''}</td>
-    <td style="padding:6px 10px;border-bottom:1px solid #eee;font-size:13px">${esc(stageLabel(c.stage))}${c.credit != null ? `<br><span style="color:#888">${rs(c.credit)}</span>` : ''}</td>
-    <td style="padding:6px 0;border-bottom:1px solid #eee;font-size:13px;color:${late(c) ? '#A33A2A' : '#C45C2A'}">${late(c) ? 'Overdue' : 'Today'}</td>
-  </tr>`).join('');
-  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1A1A1A;background:#F5EFE6;padding:20px">
-<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:22px">
-<h2 style="margin:0 0 4px;font-family:Georgia,serif">Good morning</h2>
-<p style="margin:0 0 16px;color:#666">${esc(day)}</p>
-<p style="margin:0 0 8px;font-weight:700">Last 24 hours</p>
-<table style="border-collapse:separate;border-spacing:6px;margin:0 -6px 14px"><tr>
-${stat(y.newCustomers, 'new customers')}${stat(y.quotesApproved, 'quotes approved')}${stat(y.quotesSent, 'quotes sent')}${stat(y.swapsDone, 'swaps done')}
-</tr></table>
-<p style="margin:0 0 8px;font-weight:700">Message today (${r.due.length})</p>
-${r.due.length ? `<table style="border-collapse:collapse;width:100%">${dueRows}</table>` : '<p style="color:#4A6741;margin:0">Nobody is waiting. Nice work.</p>'}
-${r.outreachDue ? `<p style="margin:14px 0 0">Outreach leads to message today: <b>${r.outreachDue}</b></p>` : ''}
-${r.noNextStep ? `<p style="margin:8px 0 0;color:#9A6B12">${r.noNextStep} customer${r.noNextStep === 1 ? ' has' : 's have'} no next step set.</p>` : ''}
-<p style="margin:20px 0 0"><a href="${crmUrl}" style="background:#C45C2A;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700">Open the follow-up list</a></p>
-<p style="margin:18px 0 0;font-size:12px;color:#888">${esc(pipeline)}</p>
-</div></div>`;
-
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.CF_EMAIL_API_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       to: to.length === 1 ? to[0] : to,
-      from: { address: from, name: 'FurniSwap Daily' },
-      subject: `FurniSwap today: ${r.due.length} to message, ${y.newCustomers} new`,
-      text: lines.join('\n'),
-      html,
+      from: { address: from, name: 'FurniSwap Team' },
+      ...teamReportEmail(r),
     }),
   });
   const data = await res.json().catch(() => ({}));

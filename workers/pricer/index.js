@@ -15,10 +15,10 @@
 //   INTERNAL_KEY  secret, the same value as on the Pages project
 //   queue consumer: furniswap-pricing, batch size 1, max retries 3, concurrency 3
 //   crons: */10 * * * *   (sweep)
-//          0 3 * * *      (daily report email, 08:00 Pakistan time)
+//          0 8 * * *      (daily team email, 13:00 Pakistan time)
 
 const PRICE_TIMEOUT_MS = 4 * 60 * 1000;
-const DAILY_REPORT_CRON = '0 3 * * *';
+const DAILY_REPORT_CRON = '0 8 * * *';
 
 async function callSite(env, path, body) {
   const ctrl = new AbortController();

@@ -9,7 +9,7 @@ export async function onRequest(context) {
     return internalJson(404, { ok: false });
   }
   if (request.method !== 'POST') return internalJson(405, { ok: false });
-  // The daily report reads D1 only and works without Drive.
+  // The daily report still goes out without Drive (it says the quotes could not be read).
   const needsDrive = !new URL(request.url).pathname.endsWith('/daily-report');
   if (needsDrive && !hasGoogleCredentials(env)) return internalJson(503, { ok: false, code: 'google_not_configured' });
   try {

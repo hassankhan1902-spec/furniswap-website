@@ -12,7 +12,7 @@
 // (linkSubmission); approving a quote moves the customer to "Quoted" (quoteUpdated).
 //
 // Follow-up dates are set automatically, so the "Follow up now" list and the
-// morning email always show who to message next:
+// daily team email always show who to message next:
 //   photos received → today (quote them)        quote approved → today (send it)
 //   quote sent      → in QUOTE_FOLLOW_UP_DAYS days (have they decided?)
 
